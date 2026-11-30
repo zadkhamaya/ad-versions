@@ -140,6 +140,7 @@ ol.steps li::before { content: counter(step, decimal-leading-zero); padding-top:
               background-image: linear-gradient(180deg, transparent 12%, var(--blue) 62%), radial-gradient(circle, rgba(243, 238, 232, .28) 1.6px, transparent 2.2px);
               background-size: 100% 100%, 9px 9px; }
 .vids video.ph, video.ph { --ph-line: rgba(243, 238, 232, .85); }
+figcaption .fail { font-weight: 600; color: #b3261e; }
 .v9 { aspect-ratio: 9 / 16; } .v1 { aspect-ratio: 1 / 1; } .v16 { aspect-ratio: 16 / 9; }
 .note { margin-top: 22px; max-width: 600px; font-size: 14px; line-height: 1.45; color: var(--text-3); }
 
