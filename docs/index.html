@@ -9,8 +9,8 @@ The walkthrough video is assets/walkthrough.mp4.
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#0033FF">
 <title>ad-versions: one brief, 18 ad versions</title>
-<meta name="description" content="A case study: one brief and one clip in, 18 checked, approved and packaged ad versions out, built with n8n and a Python/ffmpeg media service.">
-<link rel="stylesheet" href="assets/style.css">
+<meta name="description" content="A case study: an automated ad-production pipeline. One brief and one clip in, 18 checked, approved and packaged ad versions out, built with n8n, ComfyUI on a cloud GPU and a Python/ffmpeg media service.">
+<link rel="stylesheet" href="assets/style.css?v=20261130">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the case study</a>
@@ -25,16 +25,16 @@ The walkthrough video is assets/walkthrough.mp4.
 <div class="wrap hero" id="top">
   <div class="hero-text">
     <h1><span class="ln">One brief in.</span> <span class="ln">18 ad versions out.</span></h1>
-    <p class="lede">I built a workflow that takes one brief and one video clip and returns 18 ad versions, checked against a health brand's advertising rules, approved by a person and packaged for upload.</p>
+    <p class="lede">I built an automated ad-production pipeline. One brief and one video clip go in; 18 ad versions come out, checked against a health brand's advertising rules, approved by a person and packaged for upload.</p>
     <p class="links">
       <a class="btn" href="#walkthrough">Watch the 80 s walkthrough</a>
       <a class="tlink" href="https://github.com/zadkhamaya/ad-versions"><span>Repo: <span class="nw">github.com/zadkhamaya/ad-versions</span></span></a>
     </p>
   </div>
   <div class="stats">
-    <div class="stat"><b>18</b><span>versions: 2 hooks &times; 3 lengths &times; 3 formats</span></div>
-    <div class="stat"><b>82 min</b><span>brief to package, review included (81 of them machine time)</span></div>
-    <div class="stat"><b>$0.02</b><span>cost per asset: GPU and model calls (voice not costed yet)</span></div>
+    <div class="stat"><b>18</b><span>ad versions: 2 hooks &times; 3 lengths &times; 3 formats</span></div>
+    <div class="stat"><b>82 min</b><span>from brief to finished package, human review included (81 min machine time)</span></div>
+    <div class="stat"><b>$0.02</b><span>cost per approved asset: cloud GPU time and model calls (voice-over not included)</span></div>
   </div>
 </div>
 
@@ -42,8 +42,8 @@ The walkthrough video is assets/walkthrough.mp4.
   <h2 id="h-brief">The brief</h2>
   <div class="split">
     <div>
-      <p>A short n8n form. It asks for the brand, product, audience, offer, three key messages and the required disclaimer. It takes the source clip (an upload, or a link for big files) and a shot list in plain words: one line per shot with its time range, what it does in the ad and, where needed, where to crop. Optional fields set the look, landing URL, call to action, and whether voice and b-roll are stand-ins or real.</p>
-      <figure class="source"><video class="player" controls preload="metadata" poster="assets/poster-source.jpg" src="assets/source.mp4" aria-label="The source clip from the recorded run, 32 seconds"></video><figcaption>The source clip from the recorded run: 32 s, 1920 × 1080, 24 fps. The shot list cuts it into six shots, and every version is built from them.</figcaption></figure>
+      <p>A run starts from a short n8n form. It collects the brand, product, audience, offer, three key messages and the required disclaimer, plus the source clip (an upload, or a link for large files) and a shot list in plain language: one line per shot with its time range, its role in the ad and, where needed, the crop position for the vertical and square formats. Optional fields set the visual look, landing URL and call to action, and switch the voice-over and b-roll between placeholders and real generation.</p>
+      <figure class="source"><video class="player" controls preload="metadata" poster="assets/poster-source.jpg" src="assets/source.mp4" aria-label="The source clip from the recorded run, 32 seconds"></video><figcaption>The source clip from the recorded run: 32 s, 1920 &times; 1080, 24 fps. The shot list splits it into six shots, and every version is cut from them.</figcaption></figure>
     </div>
     <dl class="brief" aria-label="The brief from the recorded run">
       <dt>Brand</dt><dd>Restfield (fictional)</dd>
@@ -62,33 +62,69 @@ The walkthrough video is assets/walkthrough.mp4.
   </div>
 </div></section>
 
+<section id="source" aria-labelledby="h-source"><div class="wrap">
+  <h2 id="h-source">The source clip and its character</h2>
+  <div class="measure">
+    <p>The source clip is AI-generated too. MAYA, a fictional lifestyle character, started as a character sheet made with Seedream 5.5: one image that shows her face, hair, build and clothes from several angles.</p>
+    <p>That sheet was the character reference for two Seedance 2.5 generations: a 27-second night scene in five shots, and a short continuation that opens on the first part's last frame and cuts to the next morning. Because both generations take the same reference, she keeps the same face, hair and clothes from the bedroom to the kitchen, in wide shots and close-ups. The two parts were joined, upscaled from 720p to 1080p in Topaz and finished with a light film grain.</p>
+  </div>
+  <figure style="margin-top:34px">
+    <div class="frame charsheet"><a class="full" href="assets/maya-sheet.jpg" aria-label="Open the full-size character sheet"><img src="assets/maya-sheet.jpg" width="1376" height="768" alt="Character sheet of MAYA: a portrait, four full-body views (front, three-quarter, profile, back), a profile close-up and her hands, all on a plain grey backdrop"></a></div>
+    <figcaption>The character sheet (Seedream 5.5), the character reference for both video generations.</figcaption>
+  </figure>
+  <figure style="margin-top:22px">
+    <div class="trio">
+      <img src="assets/maya-f1.jpg" width="1280" height="720" alt="MAYA sitting on the edge of her bed at night, a lamp on beside her" loading="lazy">
+      <img src="assets/maya-f2.jpg" width="1280" height="720" alt="MAYA pouring tea at the kitchen bench under a pendant light" loading="lazy">
+      <img src="assets/maya-f3.jpg" width="1280" height="720" alt="MAYA in bed reaching for the bedside lamp" loading="lazy">
+    </div>
+    <figcaption>MAYA in the source clip: the bedroom, the kitchen and the bedside, all generated from the same sheet.</figcaption>
+  </figure>
+</div></section>
+
 <section id="workflow" aria-labelledby="h-workflow"><div class="wrap">
   <h2 id="h-workflow">The workflow</h2>
   <div class="flow">
     <figure>
       <div class="frame shot"><a class="full" href="assets/workflow.png" aria-label="Open the full-size n8n workflow screenshot"><img src="assets/workflow.png" width="1600" height="900" alt="Screenshot of the n8n workflow canvas" onerror="this.parentNode.remove()"></a></div>
-      <figcaption>The recorded run in n8n, brief to package. The exported JSON is in the repo.</figcaption>
+      <figcaption>The recorded run in n8n, from brief to package. The exported workflow JSON is in the repo.</figcaption>
     </figure>
     <ol class="steps">
-      <li>Scripts: two hooks, with a voice-over line for each length.</li>
-      <li>Compliance: a word list and a second model pass; a failing line is rewritten once, then dropped.</li>
-      <li>B-roll: shots generated on a GPU pod on demand, then checked.</li>
-      <li>Voice-over and music: a synthetic voice, an instrumental bed.</li>
-      <li>Cut and reframe: one edit plan, three crops.</li>
+      <li>Scripts: the language model writes two hooks, each with a voice-over line for 6, 15 and 30 s and three b-roll shots.</li>
+      <li>Compliance: every line goes through a banned-word list, then a second model review. A failing line is rewritten once, then dropped.</li>
+      <li>Look match: the vision model describes the source clip's light and palette in one line, and every b-roll prompt carries it.</li>
+      <li>B-roll: 12 clips from a ComfyUI workflow on a cloud GPU, each checked by the vision model.</li>
+      <li>Voice-over and music: a synthetic voice over an instrumental bed.</li>
+      <li>Edit and reframe: one edit plan per length, cut to 9:16, 1:1 and 16:9, with the b-roll graded to the source and captions timed from Whisper.</li>
       <li>QA on every file.</li>
-      <li>Contact sheet of all versions.</li>
+      <li>Contact sheet of all 18 versions.</li>
       <li>Approval on Telegram.</li>
-      <li>Package: renamed files, manifest, report.</li>
+      <li>Package: renamed files, manifest, upload CSV and run report.</li>
     </ol>
   </div>
 </div></section>
 
+<section id="stack" aria-labelledby="h-stack"><div class="wrap">
+  <h2 id="h-stack">Tech stack</h2>
+  <dl class="brief stack" aria-label="Tech stack">
+    <dt>Orchestration</dt><dd><b>n8n 2.46</b>, self-hosted in Docker. Runs the whole flow: the brief form, branching, waits, the Telegram approval and error handling.</dd>
+    <dt>Media service</dt><dd><b>Python 3.12, FastAPI and ffmpeg 7</b> in a second Docker container on the same two-core VPS. Reframes, cuts, mixes, burns in captions, grades the b-roll to the source, measures loudness, runs QA and builds the package.</dd>
+    <dt>B-roll generation</dt><dd><b>ComfyUI</b> as the generation backend on a <b>cloud GPU</b> (NVIDIA RTX A6000, 48 GB), running <b>MiniMax H3</b> text-to-video with an 8-step turbo LoRA at 1344 &times; 768 and 768 &times; 1344, 24 fps. n8n starts the GPU instance when the run reaches the b-roll step, queues each prompt through ComfyUI's API and deletes the instance once the clips are collected.</dd>
+    <dt>Language and vision</dt><dd><b>Gemini 4 Argon</b> through an OpenAI-compatible API, with structured JSON output. Writes the scripts, reviews compliance, describes the source clip's look, checks each b-roll clip and reads the end card back.</dd>
+    <dt>Voice-over</dt><dd><b>VoxCPM2</b> text-to-speech on a serverless GPU endpoint (RunPod), with a voice designed from a text description.</dd>
+    <dt>Speech-to-text</dt><dd><b>faster-whisper</b> (small, int8) on the CPU: word timings for the captions, and a transcript of every finished file for QA.</dd>
+    <dt>Music</dt><dd><b>ACE-Step 1.5</b>: an instrumental bed at 72 bpm, generated once and reused.</dd>
+    <dt>Approval</dt><dd>A <b>Telegram bot</b> sends the contact sheet and QA summary; the approver answers from a phone.</dd>
+    <dt>Source clip</dt><dd><b>Seedream 5.5</b> for the character sheet, <b>Seedance 2.5</b> for the video, <b>Topaz</b> for the upscale.</dd>
+  </dl>
+</div></section>
+
 <section id="versions" aria-labelledby="h-versions"><div class="wrap">
   <h2 id="h-versions">The 18 versions</h2>
-  <p class="measure">Two hooks, three lengths (6, 15, 30 s), three formats (9:16, 1:1, 16:9). Every file is named by one convention, such as <code>RESTFIELD_<wbr>ONLINESLEEPCLINIC_<wbr>H1_<wbr>15S_<wbr>9X16_<wbr>EN_<wbr>V01.mp4</code>.</p>
+  <p class="measure">Two hooks, three lengths (6, 15 and 30 s) and three aspect ratios (9:16, 1:1, 16:9). Every file follows one naming convention, for example <code>RESTFIELD_<wbr>ONLINESLEEPCLINIC_<wbr>H1_<wbr>15S_<wbr>9X16_<wbr>EN_<wbr>V01.mp4</code>.</p>
   <figure style="margin-top:34px">
     <div class="frame sheet"><a class="full" href="assets/sheet.jpg" aria-label="Open the full-size contact sheet"><img src="assets/sheet.jpg" width="1920" height="960" alt="Contact sheet: a frame from each of the 18 versions, each marked PASS or FAIL" onerror="this.parentNode.remove()"></a></div>
-    <figcaption>The contact sheet from the run, as the approver got it on Telegram. The two red cells failed QA. All 18 renders are below, the two failed ones with the reason.</figcaption>
+    <figcaption>The contact sheet the approver received on Telegram. The two red cells failed QA. All 18 renders are below; the two that failed carry the reason.</figcaption>
   </figure>
   <h3>Hook 1</h3>
   <div class="vids">
@@ -103,7 +139,7 @@ The walkthrough video is assets/walkthrough.mp4.
   </div>
   <div class="vids">
     <figure><video class="v9" controls preload="none" poster="assets/poster-h1-30s-9x16.jpg" src="assets/h1-30s-9x16.mp4" aria-label="Hook 1, 30 s, 9:16"></video><figcaption>30 s, 9:16</figcaption></figure>
-    <figure><video class="v1" controls preload="none" poster="assets/poster-h1-30s-1x1.jpg" src="assets/h1-30s-1x1.mp4" aria-label="Hook 1, 30 s, 1:1"></video><figcaption>30 s, 1:1 · <strong class="fail">failed QA</strong><br>B-roll colour: after grading, the second b-roll clip still sat 13.5 from the source footage’s colour; the limit is 12. Not approved, so it stayed out of the package.</figcaption></figure>
+    <figure><video class="v1" controls preload="none" poster="assets/poster-h1-30s-1x1.jpg" src="assets/h1-30s-1x1.mp4" aria-label="Hook 1, 30 s, 1:1"></video><figcaption>30 s, 1:1 · <strong class="fail">failed QA</strong><br>B-roll colour mismatch: after grading, one b-roll clip still differed from the source footage by 13.5 on one colour channel (0–255 scale), above the limit of 12. Not approved and left out of the package.</figcaption></figure>
     <figure><video class="v16" controls preload="none" poster="assets/poster-h1-30s-16x9.jpg" src="assets/h1-30s-16x9.mp4" aria-label="Hook 1, 30 s, 16:9"></video><figcaption>30 s, 16:9</figcaption></figure>
   </div>
   <h3>Hook 2</h3>
@@ -119,7 +155,7 @@ The walkthrough video is assets/walkthrough.mp4.
   </div>
   <div class="vids">
     <figure><video class="v9" controls preload="none" poster="assets/poster-h2-30s-9x16.jpg" src="assets/h2-30s-9x16.mp4" aria-label="Hook 2, 30 s, 9:16"></video><figcaption>30 s, 9:16</figcaption></figure>
-    <figure><video class="v1" controls preload="none" poster="assets/poster-h2-30s-1x1.jpg" src="assets/h2-30s-1x1.mp4" aria-label="Hook 2, 30 s, 1:1"></video><figcaption>30 s, 1:1 · <strong class="fail">failed QA</strong><br>B-roll colour: after grading, the second b-roll clip still sat 13.5 from the source footage’s colour; the limit is 12. Not approved, so it stayed out of the package.</figcaption></figure>
+    <figure><video class="v1" controls preload="none" poster="assets/poster-h2-30s-1x1.jpg" src="assets/h2-30s-1x1.mp4" aria-label="Hook 2, 30 s, 1:1"></video><figcaption>30 s, 1:1 · <strong class="fail">failed QA</strong><br>B-roll colour mismatch: after grading, one b-roll clip still differed from the source footage by 13.5 on one colour channel (0–255 scale), above the limit of 12. Not approved and left out of the package.</figcaption></figure>
     <figure><video class="v16" controls preload="none" poster="assets/poster-h2-30s-16x9.jpg" src="assets/h2-30s-16x9.mp4" aria-label="Hook 2, 30 s, 16:9"></video><figcaption>30 s, 16:9</figcaption></figure>
   </div>
   <p class="note">Captions are burned into the picture; the voice-over text is in the manifest. The voice is synthetic.</p>
@@ -128,28 +164,28 @@ The walkthrough video is assets/walkthrough.mp4.
 <section id="qa" aria-labelledby="h-qa"><div class="wrap">
   <h2 id="h-qa">QA and guardrails</h2>
   <div class="measure">
-    <p>Each version gets passed or failed with reasons. A failed render never stops the others. Four sources feed the verdict:</p>
+    <p>Every version is passed or failed with reasons, and one failed render never holds up the others. The verdict combines four checks:</p>
     <ul>
-      <li>the render log;</li>
-      <li>a format and loudness check: exact length and size, 24 fps, H.264 and AAC, &minus;14 LUFS, true peak under &minus;1 dBTP;</li>
-      <li>a transcript of the finished audio, compared with the approved script (word error rate at most 0.15) and scanned for banned words;</li>
-      <li>the end card: a vision model reads the disclaimer back and it must match the approved text.</li>
+      <li>the render log, including the b-roll colour match;</li>
+      <li>format and loudness: exact duration and frame size, 24 fps, H.264 and AAC, &minus;14 LUFS, true peak below &minus;1 dBTP;</li>
+      <li>a Whisper transcript of the finished audio, compared with the approved script (word error rate of 0.15 at most) and scanned again for banned words;</li>
+      <li>the end card: the vision model reads the disclaimer back, and it must match the approved text.</li>
     </ul>
   </div>
   <h3>The rulebook</h3>
-  <p class="measure">The rules are written for Australian advertising of a telehealth service. Prescription medicines cannot be advertised to the public, and the TGA counts indirect pointers, including visual cues.</p>
+  <p class="measure">The rules follow Australian advertising requirements for a telehealth service. Prescription medicines cannot be advertised to the public, and the TGA treats indirect references, visual cues included, as advertising.</p>
   <div class="rules">
     <div><strong>Banned words and claims</strong><ul><li>cure, treat, treatment</li><li>guaranteed, clinically proven, doctor recommended</li><li>before and after</li><li>medication, prescription, melatonin, sleeping pills</li><li>prices, offers, urgency</li></ul></div>
     <div><strong>Banned in the picture</strong><ul><li>pills, packets, bottles, injection pens, pharmacy bags</li><li>white coats or stethoscopes as endorsement</li><li>a phone screen showing a treatment order</li><li>a person as reviewer, patient or clinician</li><li>anything implying a medical result</li></ul></div>
   </div>
-  <h3>What QA stopped in this run</h3>
-  <p class="measure">Two of the 18 failed, both 30 s square versions. QA measures how far each b-roll clip's colour sits from the source footage after grading, and in each of the two one clip came out at 13.5 against a limit of 12. The contact sheet marked them FAIL and they stayed out of the package.</p>
-  <p class="measure">All 12 script lines passed compliance on the first pass, so nothing was rewritten this time. The rewrite path (one rewrite, then the line is dropped) is covered by the workflow's tests.</p>
+  <h3>What QA caught in this run</h3>
+  <p class="measure">Two of the 18 versions failed, both 30 s square. After grading, one b-roll clip in each still differed from the source footage by 13.5 on one colour channel, above the limit of 12. Both were marked FAIL on the contact sheet and left out of the package.</p>
+  <p class="measure">All 12 script lines passed compliance on the first pass, so no rewrite was needed. The rewrite path (one rewrite, then the line is dropped) is covered by the workflow's tests.</p>
 </div></section>
 
 <section id="manifest" aria-labelledby="h-manifest"><div class="wrap">
   <h2 id="h-manifest">Manifest excerpt</h2>
-  <p class="measure" style="margin-bottom:22px">The package holds the 16 approved files, a CSV laid out for Meta's bulk import, a JSON manifest with hook, script, QA and approver per file, and a run report.</p>
+  <p class="measure" style="margin-bottom:22px">The package holds the 16 approved files, a CSV formatted for Meta's bulk ad import, a JSON manifest with the hook, script, QA result and approver of each file, and a run report.</p>
   <div class="scroll" tabindex="0" role="region" aria-label="Manifest excerpt table, scrolls sideways"><table>
     <thead><tr><th scope="col">Ad name</th><th scope="col">Ad set</th><th scope="col">Body</th><th scope="col">CTA</th></tr></thead>
     <tbody>
@@ -163,47 +199,46 @@ The walkthrough video is assets/walkthrough.mp4.
 
 <section id="report" aria-labelledby="h-report"><div class="wrap">
   <h2 id="h-report">Run report</h2>
-  <p class="measure">Every run writes a report with three numbers. These are from the recorded run on 24 November 2026, with real voice-over and b-roll generated live.</p>
+  <p class="measure">Every run writes a report with three metrics. These figures come from the recorded run on 24 November 2026, with real voice-over and b-roll generated live.</p>
   <div class="nums">
     <div><b>16 of 18</b><span>assets per shoot: approved versions</span></div>
-    <div><b>$0.02</b><span>cost per asset: 42 GPU minutes at the pod's rate plus model calls, divided by approved files. Voice is not costed yet</span></div>
-    <div><b>81 / 82 min</b><span>machine time to review-ready / total with review</span></div>
+    <div><b>$0.02</b><span>cost per asset: 42 min of cloud GPU time plus model calls, divided by the approved files. Voice-over not included</span></div>
+    <div><b>81 / 82 min</b><span>machine time to review-ready / total, review included</span></div>
   </div>
-  <p class="measure" style="margin-top:22px">Where the time went: 22 min for the GPU pod to boot and load the model, 20 min for 12 b-roll clips, 38 min to render and check 18 versions one at a time on two CPU cores, and 1 min for the review on a phone.</p>
+  <p class="measure" style="margin-top:22px">Where the time went: 22 min to start the cloud GPU and load the model, 20 min to generate 12 b-roll clips, 38 min to render and check 18 versions one at a time on two CPU cores, and 1 min for the review on a phone.</p>
 </div></section>
 
 <section id="walkthrough" aria-labelledby="h-walkthrough"><div class="wrap">
   <h2 id="h-walkthrough">80 second walkthrough</h2>
   <figure>
     <video class="player" controls preload="metadata" poster="assets/poster-walkthrough.jpg" src="assets/walkthrough.mp4" aria-label="Screen recording of a full run, 80 seconds"></video>
-    <figcaption>The recorded run, brief to package, sped up where nothing happens. The clock in the corner shows real time.</figcaption>
+    <figcaption>A screen recording of the full run, brief to package, sped up where nothing happens. The clock in the corner shows real time.</figcaption>
   </figure>
 </div></section>
 
 <section id="built" aria-labelledby="h-built"><div class="wrap">
-  <h2 id="h-built">How it is built, and what is a stand-in</h2>
-  <p class="measure">n8n runs the flow. A Python and ffmpeg media service, in Docker next to it on a two-core VPS, renders and checks. Models read scripts, judge compliance and read the end card. Video generation runs on a GPU pod on demand and is deleted after the run. Whisper runs on the CPU.</p>
+  <h2 id="h-built">Synthetic media and scope</h2>
   <div class="pair">
     <div>
       <h3>Synthetic media, disclosed</h3>
       <ul>
-        <li>The person in the source clip is AI-generated, used as lifestyle talent only: never speaking to camera, never a patient or clinician.</li>
-        <li>The voice is designed from a text description. No real person is cloned.</li>
-        <li>The music was generated in-house, an instrumental at 72 bpm.</li>
-        <li>The b-roll is generated live by a text-to-video model, with no people in it.</li>
-        <li>Every version is marked <code>synthetic_media: yes</code> in the manifest.</li>
+        <li>The source clip is AI-generated. MAYA is a fictional character used as lifestyle talent only: she never speaks to camera and is never shown as a patient or clinician.</li>
+        <li>The voice is designed from a text description. No real person's voice is cloned.</li>
+        <li>The music is generated in-house: an instrumental at 72 bpm.</li>
+        <li>The b-roll is generated during the run by a text-to-video model and shows no people.</li>
+        <li>Every version is flagged <code>synthetic_media: yes</code> in the manifest.</li>
       </ul>
     </div>
     <div>
-      <h3>Not production</h3>
+      <h3>Demo scope</h3>
       <ul>
-        <li>Restfield is a made-up brand. A real brand brings its own approved disclaimer and legal sign-off.</li>
-        <li>The package stands in for platform upload. Production would push to the ad platforms' APIs.</li>
-        <li>The clip stands in for a real shoot. A real clip goes through the same upload path.</li>
+        <li>Restfield is a fictional brand. A real brand brings its own approved disclaimer and legal sign-off.</li>
+        <li>The package stands in for platform upload. In production the files would go to the ad platforms' APIs.</li>
+        <li>The generated clip stands in for a real shoot. Footage from a real shoot goes through the same upload path.</li>
       </ul>
     </div>
   </div>
-  <p class="measure" style="margin-top:28px">Built with AI coding assistants.</p>
+  <p class="note" style="margin-top:28px">Updated 30 November 2026</p>
 </div></section>
 </main>
 

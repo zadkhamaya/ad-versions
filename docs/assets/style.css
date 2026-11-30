@@ -113,6 +113,15 @@ dl.brief dt { padding-right: 28px; font: var(--label); letter-spacing: .06em; te
 dl.brief dd { color: var(--text); }
 dl.brief pre { margin: 0; font: 500 12px/1.7 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* source clip: the character sheet, then frames from the clip */
+.charsheet { aspect-ratio: 1376 / 768; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.trio img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 18px; background: var(--indigo); }
+
+/* tech stack: the brief's document card, wider */
+dl.stack { max-width: 960px; }
+dl.stack b { font-weight: 600; color: var(--ink); }
+
 /* workflow: the figure, then the steps as nodes on a wire */
 .flow { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 34px 56px; align-items: start; }
 .frame { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 28px; color: var(--canvas);
@@ -207,6 +216,7 @@ footer { background: var(--blue); margin-top: 24px; }
   .vids .v9 { max-width: 15rem; }
 }
 @media (max-width: 640px) {
+  .trio { grid-template-columns: minmax(0, 1fr); }
   body { font-size: 16px; }
   .lede { font-size: 18px; margin-top: 22px; }
   section { padding: 44px 0 52px; }
