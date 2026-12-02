@@ -1,0 +1,5 @@
+# The version matrix per market (spec 2026-12-02 §4). EN = en-AU, the full 18; the others 15 s in 9:16 and 1:1.
+EN: {lengths: [6, 15, 30], formats: [9X16, 1X1, 16X9]}
+DE: {lengths: [15], formats: [9X16, 1X1]}
+JA: {lengths: [15], formats: [9X16, 1X1]}
+ES: {lengths: [15], formats: [9X16, 1X1]}

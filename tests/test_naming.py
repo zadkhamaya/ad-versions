@@ -41,4 +41,49 @@ def test_naming_yaml_matches_the_code():
     assert tuple(d["HOOK"]) == HOOKS
     assert tuple(d["LENGTH"]) == tuple(f"{n}S" for n in LENGTHS)
     assert {k: tuple(int(x) for x in v.split("x")) for k, v in d["FORMAT"].items()} == FORMATS
-    assert d["LANG"] == ["EN"]
+    assert d["LANG"] == ["EN", "DE", "JA", "ES"]
+
+
+from media import naming
+
+CFG = {"EN": {"lengths": [6, 15, 30], "formats": ["9X16", "1X1", "16X9"]},
+       "DE": {"lengths": [15], "formats": ["9X16", "1X1"]},
+       "JA": {"lengths": [15], "formats": ["9X16", "1X1"]},
+       "ES": {"lengths": [15], "formats": ["9X16", "1X1"]}}
+
+
+def test_suffix_round_trip():
+    assert naming.version_id("H1", 15, "9X16", "DE") == "H1_15S_9X16_DE"
+    assert naming.version_id("H1", 15, "9X16") == "H1_15S_9X16"
+    assert naming.parse_version("H1_15S_9X16_DE") == ("H1", 15, "9X16")
+    assert naming.version_lang("H1_15S_9X16_DE") == "DE"
+    assert naming.version_lang("H2_30S_16X9") == "EN"
+
+
+def test_bad_suffix_refused():
+    with pytest.raises(ValueError):
+        naming.parse_version("H1_15S_9X16_FR")
+    with pytest.raises(ValueError):
+        naming.version_lang("H1_15S_9X16_EN")       # English carries no suffix: one id per version
+
+
+def test_market_matrix_counts():
+    m = naming.market_matrix(CFG, ["en-AU", "de-DE", "ja-JP", "es-ES"])
+    assert len(m) == 30
+    assert m[:18] == [(h, l, f, "EN") for h, l, f in naming.matrix()]
+    assert ("H2", 15, "1X1", "JA") in m and ("H1", 6, "9X16", "DE") not in m
+
+
+def test_unknown_market_refused():
+    with pytest.raises(ValueError):
+        naming.market_matrix(CFG, ["fr-FR"])
+
+
+def test_file_name_carries_the_language():
+    assert naming.version_name("Brand", "Launch", "H1", 15, "9X16", "DE") == "BRAND_LAUNCH_H1_15S_9X16_DE_V01.mp4"
+
+
+def test_markets_yaml_matches_the_matrix():
+    from pathlib import Path
+    cfg = naming.load_markets(Path(__file__).resolve().parents[1] / "config" / "markets.yaml")
+    assert cfg == CFG
