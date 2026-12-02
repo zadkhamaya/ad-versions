@@ -14,18 +14,38 @@ CHAR_EM = 0.70            # estimated width of one character, in em (DejaVu Sans
 TEXT_W = 0.86             # text lines stay within this share of the frame width
 LOGO_W, LOGO_H_MAX = 0.40, 0.25      # logo: 40 % of the width, at most a quarter of the height
 LINE_GAP = 1.35
+CJK_EM = 1.0              # a CJK glyph is one em wide
+JA_FONT = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
 
 
-def est_width(line, fs):
-    return len(line) * fs * CHAR_EM
+def font_for(lang):
+    return JA_FONT if lang == "JA" else FONT
+
+
+def _em(lang):
+    return CJK_EM if lang == "JA" else CHAR_EM
+
+
+def est_width(line, fs, lang="EN"):
+    return len(line) * fs * _em(lang)
 
 
 def disclaimer_px(fmt):
     return round(0.04 * min(FORMATS[fmt]))
 
 
-def wrap(text, fs, max_w):
-    """Greedy word wrap on est_width; a word wider than max_w is split."""
+def wrap(text, fs, max_w, lang="EN"):
+    """Greedy wrap on est_width; Japanese breaks between characters (never before 、。), other languages between words
+    (a word wider than max_w is split)."""
+    if lang == "JA":
+        per = max(1, int(max_w // (fs * CJK_EM)))
+        lines, cur = [], ""
+        for ch in text.strip():
+            if len(cur) >= per and ch not in "、。":
+                lines.append(cur)
+                cur = ""
+            cur += ch
+        return lines + ([cur] if cur else [])
     per = max(1, int(max_w // (fs * CHAR_EM)))
     lines, cur = [], ""
     for word in text.split():
@@ -45,9 +65,9 @@ def wrap(text, fs, max_w):
     return lines + ([cur] if cur else [])
 
 
-def _drawtext(path, fs, x_expr, y):
+def _drawtext(path, fs, x_expr, y, font=FONT):
     # textfile + expansion=none: the text is data (no %{...}, no quoting problems)
-    return (f"drawtext=fontfile={filter_path(FONT)}:textfile={filter_path(path)}:expansion=none:fontsize={fs}:fontcolor=white:"
+    return (f"drawtext=fontfile={filter_path(font)}:textfile={filter_path(path)}:expansion=none:fontsize={fs}:fontcolor=white:"
             f"x={x_expr}:y={y}")
 
 
@@ -56,11 +76,11 @@ FIT_H = 0.90              # the whole block (logo + disclaimer) stays within thi
 SHRINK = 0.94
 
 
-def _layout(fmt, disclaimer, logo_size, brand, scale):
+def _layout(fmt, disclaimer, logo_size, brand, scale, lang="EN"):
     """Sizes and positions for one scale factor (1.0 = the default sizes). Returns the layout dict."""
     W, H = FORMATS[fmt]
     fs = max(1, round(disclaimer_px(fmt) * scale))
-    lines = wrap(disclaimer, fs, TEXT_W * W)
+    lines = wrap(disclaimer, fs, TEXT_W * W, lang)
     gap, line_h = round(0.04 * min(W, H) * scale), round(fs * LINE_GAP)
     lay = {"fs": fs, "lines": lines, "gap": gap, "line_h": line_h}
     if logo_size:
@@ -69,8 +89,8 @@ def _layout(fmt, disclaimer, logo_size, brand, scale):
         lay["logo_w"], lay["logo_h"] = max(2, round(lw * k / 2) * 2), max(2, round(lh * k / 2) * 2)
         top_h = lay["logo_h"]
     else:
-        bfs = max(1, round(min(0.10 * min(W, H), TEXT_W * W / max(1, len(brand)) / CHAR_EM) * scale))
-        lay["brand_fs"], lay["brand_lines"] = bfs, wrap(brand, bfs, TEXT_W * W)
+        bfs = max(1, round(min(0.10 * min(W, H), TEXT_W * W / max(1, len(brand)) / _em(lang)) * scale))
+        lay["brand_fs"], lay["brand_lines"] = bfs, wrap(brand, bfs, TEXT_W * W, lang)
         top_h = round(bfs * LINE_GAP) * len(lay["brand_lines"])
     lay["top_h"] = top_h
     lay["block_h"] = top_h + gap + line_h * len(lines)
@@ -79,14 +99,14 @@ def _layout(fmt, disclaimer, logo_size, brand, scale):
     return lay
 
 
-def fit(fmt, disclaimer, logo=None, brand="BRAND"):
+def fit(fmt, disclaimer, logo=None, brand="BRAND", lang="EN"):
     """The layout of the end card: the block (logo/brand + disclaimer) is shrunk until it fits within 90 % of the height;
     a disclaimer that cannot fit at MIN_FS raises ValueError (no drawing: the server asks this before taking a render slot)."""
     W, H = FORMATS[fmt]
     logo_size = _size(str(logo)) if logo else None
     scale = 1.0
     while True:
-        lay = _layout(fmt, disclaimer, logo_size, brand, scale)
+        lay = _layout(fmt, disclaimer, logo_size, brand, scale, lang)
         if lay["block_h"] <= FIT_H * H:
             return lay
         scale *= SHRINK
@@ -94,10 +114,11 @@ def fit(fmt, disclaimer, logo=None, brand="BRAND"):
             raise ValueError(f"disclaimer too long for the {fmt} end card ({len(disclaimer)} characters)")
 
 
-def make(fmt, disclaimer, out_png, logo=None, brand="BRAND"):
+def make(fmt, disclaimer, out_png, logo=None, brand="BRAND", lang="EN"):
     """Write the end card for `fmt` to out_png (layout from fit()). Returns {"lines", "fs", "logo"}."""
     W, H = FORMATS[fmt]
-    lay = fit(fmt, disclaimer, logo, brand)
+    lay = fit(fmt, disclaimer, logo, brand, lang)
+    font = font_for(lang)
     fs, lines, gap, line_h, top, logo_h = lay["fs"], lay["lines"], lay["gap"], lay["line_h"], lay["top"], lay["top_h"]
     with tempfile.TemporaryDirectory() as tmp:
         files = []
@@ -110,9 +131,9 @@ def make(fmt, disclaimer, out_png, logo=None, brand="BRAND"):
         draws = []
         if not logo:
             for j, text in enumerate(lay["brand_lines"]):
-                draws.append(_drawtext(textfile(text), lay["brand_fs"], "(w-text_w)/2", top + j * round(lay["brand_fs"] * LINE_GAP)))
+                draws.append(_drawtext(textfile(text), lay["brand_fs"], "(w-text_w)/2", top + j * round(lay["brand_fs"] * LINE_GAP), font))
         for j, text in enumerate(lines):
-            draws.append(_drawtext(textfile(text), fs, "(w-text_w)/2", top + logo_h + gap + j * line_h))
+            draws.append(_drawtext(textfile(text), fs, "(w-text_w)/2", top + logo_h + gap + j * line_h, font))
         base = ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c={BG}:s={W}x{H}:d=1:r=1"]
         if logo:
             cmd = [*base, "-i", str(logo), "-filter_complex",

@@ -172,3 +172,36 @@ def test_the_end_card_with_the_brand_logo_fits(tmp_path, fmt):
     assert (bx.max() - bx.min()) > 0.9 * lw                                    # and fill the width of it, trimmed edge to edge
     assert abs((bx.min() + bx.max()) / 2 - W / 2) <= 3                          # centred
     assert px[top + lh:].any()                                                  # and the disclaimer is drawn below it
+
+
+# ---- end card per language ----
+
+def test_wrap_japanese_breaks_between_characters():
+    text = "すべてのご相談は医療者が確認します。"
+    lines = endcard.wrap(text, 40, 40 * endcard.CJK_EM * 8, lang="JA")
+    assert all(len(l) <= 8 for l in lines) and "".join(lines) == text
+
+
+def test_wrap_japanese_never_starts_a_line_with_a_stop():
+    lines = endcard.wrap("あいうえおかきく。けこ", 40, 40 * 8, lang="JA")
+    assert "".join(lines) == "あいうえおかきく。けこ" and not any(l[0] in "、。" for l in lines)
+
+
+def test_font_for():
+    assert endcard.font_for("JA") == "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
+    assert endcard.font_for("DE") == endcard.FONT and endcard.font_for("EN") == endcard.FONT
+
+
+@needs_drawtext
+@pytest.mark.skipif(not Path(endcard.font_for("JA")).exists(), reason="Noto CJK not installed")
+def test_japanese_card_renders(tmp_path):
+    out = tmp_path / "c.png"
+    endcard.make("9X16", "すべてのご相談は医療者が確認します。", out, brand="Testbrand", lang="JA")
+    assert out.stat().st_size > 1000
+
+
+@needs_drawtext
+def test_german_card_renders_umlauts(tmp_path):
+    out = tmp_path / "c.png"
+    info = endcard.make("1X1", "Jede Anfrage prüft eine Fachperson. Betreuungspläne sind verschieden.", out, lang="DE")
+    assert out.stat().st_size > 1000 and info["lines"]
