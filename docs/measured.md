@@ -90,3 +90,21 @@ The range's top is the target; its bottom is about 15 % under it (a line a littl
 card). Both are in the workflow (`Scripts: prompt`, `Scripts: validate`; `tests/test_repo_files.py` checks they agree with this
 formula). Not covered: other voice samples or seeds, other text (numbers, long words) and the rate with the real LLM lines; re-measure
 if the voice sample or model changes, and check the first real run's `vo_s` against these slots.
+
+## Voice rate per language (VoxCPM2, English sample cloned, 12-02 probe)
+
+| Language | Rate | Lines | Read-back |
+|---|---|---|---|
+| de | 2.27 words/s | 3 | line 2 wrong ("Sprich mit" heard as "Verschieben ihn"), line 3 garbled ("Zudynam-Altagpust" for "zu deinem Alltag passt"); line 1 ok |
+| es | 2.69 words/s | 3 | lines 1 and 3 ok; line 2 "y tu equipo te acompaña" heard "equipotea" (words run together) |
+| ja | 4.98 characters/s | 3 | line 3 ok; line 1 "体重" heard "T上"; line 2 "その後も" heard "そのがもう" |
+
+## Voice cost (VoxCPM2 on the voice endpoint, 12-03 probe)
+
+| Job | Audio | GPU time (RunPod executionTime) | Queue (delayTime) |
+|---|---|---|---|
+| es, first job (cold) | 9.76 s | 42.6 s | 11.9 s |
+| ja, warm | 10.24 s | 10.2 s | 0.14 s |
+| de, warm | 10.88 s | 11.0 s | 0.14 s |
+
+Warm, about 1 s of GPU per second of audio. Priced at the 24 GB flex rate in the voice design (~$0.00019/s): ~$0.002 per 10 s script warm, ~$0.01 per cold start.
