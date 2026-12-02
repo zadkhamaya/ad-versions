@@ -85,7 +85,7 @@ def data_root() -> Path:
 
 def resolve(rel: str, *, must_exist=True, run=None, brand=False) -> tuple[Path, str]:
     """(absolute path, run_id) of a request path, symlinks followed: inside DATA_ROOT/runs/<run_id>/ (that run's, when `run` is
-    given), or, with brand=True, a read-only input inside DATA_ROOT/brand/ (run_id ""); anything else is 400."""
+    given), or, with brand=True, a read-only input inside DATA_ROOT/brand/ or brands/ (run_id ""); anything else is 400."""
     root = data_root()
     p = Path(rel)
     if p.is_absolute() or "\0" in rel:
@@ -93,11 +93,13 @@ def resolve(rel: str, *, must_exist=True, run=None, brand=False) -> tuple[Path, 
     full = (root / p).resolve()
     run_id = None
     if brand:
-        try:
-            full.relative_to((root / "brand").resolve())
-            run_id = ""
-        except ValueError:
-            pass
+        for sub in ("brand", "brands"):
+            try:
+                full.relative_to((root / sub).resolve())
+                run_id = ""
+                break
+            except ValueError:
+                pass
     if run_id is None:
         try:
             parts = full.relative_to((root / "runs").resolve()).parts
@@ -352,7 +354,7 @@ class PackageIn(BaseModel):
 
 def _rulebook_brand():
     try:
-        return rulebook.load(ROOT / "brand" / "rulebook.yaml").brand
+        return rulebook.load(rulebook.brand_dir() / "rulebook.yaml").brand
     except Exception:
         return "BRAND"
 
@@ -613,7 +615,7 @@ def check(req: CheckIn):
 
 
 def _rulebook() -> rulebook.Rulebook:
-    return rulebook.load(ROOT / "brand" / "rulebook.yaml")
+    return rulebook.load(rulebook.brand_dir() / "rulebook.yaml")
 
 
 @app.post("/transcribe")

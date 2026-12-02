@@ -144,7 +144,7 @@ def build(run: dict, approved: list[dict], rejected: list[dict], out_dir: Path) 
         raise ValueError(f"duplicate approved version(s): {', '.join(dup)}")
     summary_min = round(turnaround_min(run), 1)
     ready_min = machine_min(run)
-    disclaimer = run.get("disclaimer") or rulebook.load(ROOT / "brand" / "rulebook.yaml").disclaimer   # the one burned into the end card
+    disclaimer = run.get("disclaimer") or rulebook.load(rulebook.brand_dir() / "rulebook.yaml").disclaimer   # the one burned into the end card
     lang = run.get("lang", "EN")
     tmp = Path(tempfile.mkdtemp(prefix=f".{out_dir.name}.tmp-", dir=out_dir.parent))
     try:

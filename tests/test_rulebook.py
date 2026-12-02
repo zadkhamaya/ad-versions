@@ -49,3 +49,65 @@ def test_a_symbol_phrase_matches_inside_a_number():
 
 def test_the_brand_is_restfield():
     assert RB.brand == "Restfield"
+
+
+import textwrap
+from media import rulebook
+
+WEIGHT = textwrap.dedent("""
+    brand: Testbrand
+    category: weight health
+    disclaimer: "A clinician assesses every request."
+    claims: ["Talk to a clinician from home"]
+    shots: ["steam rising from a pot on a stove, no people"]
+    banned_words: [ozempic, glp-1, before and after]
+    banned_media: ["scales or measuring tapes"]
+    markets:
+      DE:
+        disclaimer: "Jede Anfrage wird ärztlich geprüft."
+        banned: [abnehmspritze, ozempic]
+      JA:
+        disclaimer: "すべてのご相談は医療者が確認します。"
+        banned: [痩せる注射, オゼンピック]
+""")
+
+
+def _rb(tmp_path):
+    p = tmp_path / "rulebook.yaml"
+    p.write_text(WEIGHT, encoding="utf-8")
+    return rulebook.load(p)
+
+
+def test_markets_loaded(tmp_path):
+    rb = _rb(tmp_path)
+    assert rb.markets["DE"]["banned"] == ("abnehmspritze", "ozempic")
+    assert rb.category == "weight health"
+
+
+def test_hits_use_the_market_list(tmp_path):
+    rb = _rb(tmp_path)
+    assert rulebook.hard_hits("Keine Abnehmspritze nötig", rb, "DE") == ["abnehmspritze"]
+    assert rulebook.hard_hits("Keine Abnehmspritze nötig", rb, "EN") == []
+    assert rulebook.hard_hits("Before-and-after", rb, "DE") == ["before and after"]   # the base list applies everywhere
+
+
+def test_japanese_matches_inside_a_sentence(tmp_path):
+    rb = _rb(tmp_path)
+    assert rulebook.hard_hits("痩せる注射を使わずに", rb, "JA") == ["痩せる注射"]
+
+
+def test_disclaimer_per_market(tmp_path):
+    rb = _rb(tmp_path)
+    assert rulebook.disclaimer_for(rb, "DE") == "Jede Anfrage wird ärztlich geprüft."
+    assert rulebook.disclaimer_for(rb, "EN") == "A clinician assesses every request."
+
+
+def test_brand_dir_from_env(monkeypatch):
+    monkeypatch.setenv("BRAND_DIR", "brands/weight")
+    assert rulebook.brand_dir().as_posix().endswith("brands/weight")
+    monkeypatch.delenv("BRAND_DIR")
+    assert rulebook.brand_dir().name == "brand"
+
+
+def test_old_rulebook_defaults():
+    assert RB.category == "sleep telehealth" and RB.markets == {}

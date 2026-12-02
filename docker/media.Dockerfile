@@ -11,6 +11,7 @@ RUN python -c "import tomllib; print('\n'.join(tomllib.load(open('pyproject.toml
  && pip install --no-cache-dir -r /tmp/req.txt -c constraints.txt
 COPY media ./media
 COPY brand ./brand
+COPY brands ./brands
 COPY config ./config
 RUN useradd -u 1000 -m app
 USER app
