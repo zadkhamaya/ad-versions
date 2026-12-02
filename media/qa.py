@@ -2,6 +2,7 @@
 import json
 import re
 import subprocess
+import unicodedata
 
 from media.ffmpeg import measure_output
 from media.naming import FORMATS
@@ -206,11 +207,22 @@ def _join_hotwords(tokens, hotwords, script):
     return out
 
 
-def script_diff(script, transcript, hotwords=None):
+def tokens(s, lang="EN"):
+    """The comparable tokens of a text in a language: English keeps _words (contractions, number words); German and Spanish are
+    lowercased word runs; Japanese, written without spaces, is compared character by character (a character error rate)."""
+    if lang == "EN":
+        return _words(s)
+    s = unicodedata.normalize("NFKC", s).lower()
+    if lang == "JA":
+        return [c for c in s if re.match(r"\w", c)]
+    return re.findall(r"\w+", s)
+
+
+def script_diff(script, transcript, hotwords=None, lang="EN"):
     """Word error rate of `transcript` against `script` (Levenshtein over lowercased words without punctuation), 0..1. With
     `hotwords`, a run of transcript words that spells a one-word hotword counts as that one word (see _join_hotwords)."""
-    ref, hyp = _words(script), _words(transcript)
-    if hotwords:
+    ref, hyp = tokens(script, lang), tokens(transcript, lang)
+    if hotwords and lang == "EN":
         hyp = _join_hotwords(hyp, hotwords, ref)
     if not ref:
         return 0.0 if not hyp else 1.0

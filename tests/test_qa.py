@@ -337,3 +337,20 @@ def test_the_script_is_never_changed_by_hotwords():
     assert qa.script_diff("Rest field helps", "restfield helps", hotwords="Restfield") == \
         qa.script_diff("Rest field helps", "restfield helps") > 0
     assert qa.script_diff("rest field helps", "rest field helps", hotwords="Restfield") == 0.0
+
+
+def test_tokens_german_keeps_umlauts_and_no_english_numbers():
+    assert qa.tokens("Größe, 15 Minuten!", "DE") == ["größe", "15", "minuten"]
+
+
+def test_tokens_japanese_are_characters():
+    assert qa.tokens("体重の、サポート。", "JA") == ["体", "重", "の", "サ", "ポ", "ー", "ト"]
+
+
+def test_script_diff_japanese_is_a_character_rate():
+    assert qa.script_diff("体重のサポート", "体重のサポート", lang="JA") == 0.0
+    assert 0 < qa.script_diff("体重のサポート", "体重のサポト", lang="JA") < 0.2
+
+
+def test_english_unchanged():
+    assert qa.tokens("It's 9am", "EN") == qa._words("It's 9am")

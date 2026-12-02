@@ -13,7 +13,7 @@ class FakeModel:
 
 
 def test_words_and_text(monkeypatch):
-    monkeypatch.setattr(whisper, "_model", FakeModel())
+    monkeypatch.setattr(whisper, "_models", {"small": FakeModel()})
     assert whisper.words("x.wav") == [{"w": "Sleep", "start": 0.0, "end": 0.4}, {"w": "better", "start": 0.4, "end": 0.9},
                                       {"w": "tonight.", "start": 1.0, "end": 1.6}]
     assert whisper.text("x.mp4") == "Sleep better tonight."
@@ -21,7 +21,7 @@ def test_words_and_text(monkeypatch):
 
 def test_model_loads_once(monkeypatch):
     loads = []
-    monkeypatch.setattr(whisper, "_model", None)
+    monkeypatch.setattr(whisper, "_models", {})
     monkeypatch.setattr(whisper, "WhisperModel", lambda *a, **k: loads.append((a, k)) or FakeModel())
     whisper.words("a.wav"); whisper.words("b.wav")
     assert loads == [(("small",), {"device": "cpu", "compute_type": "int8"})]
@@ -37,7 +37,7 @@ def test_concurrent_first_use_loads_one_model(monkeypatch):
         time.sleep(0.3)
         return FakeModel()
 
-    monkeypatch.setattr(whisper, "_model", None)
+    monkeypatch.setattr(whisper, "_models", {})
     monkeypatch.setattr(whisper, "WhisperModel", slow_loader)
     ts = [threading.Thread(target=whisper.words, args=("a.wav",)) for _ in range(3)]
     [t.start() for t in ts]; [t.join() for t in ts]
@@ -60,7 +60,7 @@ def test_dockerfile_installs_under_the_constraints_file():
 
 def test_preload_loads_the_model_once(monkeypatch):
     loads = []
-    monkeypatch.setattr(whisper, "_model", None)
+    monkeypatch.setattr(whisper, "_models", {})
     monkeypatch.setattr(whisper, "WhisperModel", lambda *a, **k: loads.append(1) or FakeModel())
     whisper.preload()
     whisper.words("a.wav")
@@ -75,7 +75,25 @@ def test_text_hands_hotwords_to_the_model_only_when_given(monkeypatch):
             seen.append(kw)
             return super().transcribe(path, **kw)
 
-    monkeypatch.setattr(whisper, "_model", Spy())
+    monkeypatch.setattr(whisper, "_models", {"small": Spy()})
     whisper.text("x.mp4")
     whisper.text("x.mp4", hotwords="Calmora")
     assert "hotwords" not in seen[0] and seen[1]["hotwords"] == "Calmora" and seen[1]["language"] == "en"
+
+
+def test_language_and_model_per_language(monkeypatch):
+    seen = {}
+
+    class Fake:
+        def __init__(self, size, **kw):
+            seen["size"] = size
+
+        def transcribe(self, path, language, **kw):
+            seen["language"] = language
+            return iter(()), None
+
+    monkeypatch.setattr(whisper, "WhisperModel", Fake)
+    monkeypatch.setattr(whisper, "_models", {})
+    monkeypatch.setenv("WHISPER_MODEL_JA", "medium")
+    whisper.text("x.wav", language="ja")
+    assert seen == {"size": "medium", "language": "ja"}
