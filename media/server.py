@@ -104,7 +104,7 @@ def resolve(rel: str, *, must_exist=True, run=None, brand=False) -> tuple[Path, 
         try:
             parts = full.relative_to((root / "runs").resolve()).parts
         except ValueError:
-            raise HTTPException(400, f"path {rel!r} is outside runs/{' and brand/' if brand else ''}") from None
+            raise HTTPException(400, f"path {rel!r} is outside runs/{' and brand/, brands/' if brand else ''}") from None
         if len(parts) < 2 or not RUN_ID.fullmatch(parts[0]):
             raise HTTPException(400, f"path {rel!r} is not inside a run folder (runs/<run_id>/...)")
         if run is not None and parts[0] != run:

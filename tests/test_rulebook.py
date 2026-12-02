@@ -111,3 +111,17 @@ def test_brand_dir_from_env(monkeypatch):
 
 def test_old_rulebook_defaults():
     assert RB.category == "sleep telehealth" and RB.markets == {}
+
+
+def test_japanese_keeps_latin_words_whole(tmp_path):
+    p = tmp_path / "rulebook.yaml"
+    p.write_text(WEIGHT.replace("[ozempic,", "[fast, ozempic,"), encoding="utf-8")
+    rb = rulebook.load(p)
+    assert rulebook.hard_hits("breakfast のあとで", rb, "JA") == []
+    assert rulebook.hard_hits("fast に痩せる注射を使わずに", rb, "JA") == ["fast", "痩せる注射"]
+
+
+def test_german_plural_is_not_a_hit(tmp_path):
+    # documented limit: German matches whole words only, so the plural "Abnehmspritzen" does not hit "abnehmspritze"
+    rb = _rb(tmp_path)
+    assert rulebook.hard_hits("Keine Abnehmspritzen nötig", rb, "DE") == []

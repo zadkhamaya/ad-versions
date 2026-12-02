@@ -1347,3 +1347,18 @@ def test_sheet_takes_a_pass_or_fail_mark_per_file(env):
     assert c.post("/sheet", json={"files": f, "status": [None, "fail"], "out": "runs/r1/m2.jpg"}).status_code == 200
     assert c.post("/sheet", json={"files": f, "status": ["pass"], "out": "runs/r1/m3.jpg"}).status_code == 422       # one mark per file
     assert c.post("/sheet", json={"files": f, "status": ["pass", "maybe"], "out": "runs/r1/m3.jpg"}).status_code == 422
+
+
+def test_resolve_brand_accepts_brands_and_rejects_siblings(env):
+    from fastapi import HTTPException
+    server, root = env["server"], env["root"]
+    for d in ("brand", "brands/weight", "brandsx"):
+        (root / d).mkdir(parents=True)
+        (root / d / "logo.png").write_bytes(b"x")
+    assert server.resolve("brands/weight/logo.png", brand=True) == ((root / "brands/weight/logo.png").resolve(), "")
+    assert server.resolve("brand/logo.png", brand=True)[1] == ""
+    with pytest.raises(HTTPException) as e:
+        server.resolve("brandsx/logo.png", brand=True)
+    assert e.value.status_code == 400 and "brands/" in e.value.detail
+    with pytest.raises(HTTPException):
+        server.resolve("brands/weight/logo.png")   # not a brand lookup

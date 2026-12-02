@@ -53,9 +53,9 @@ def _pattern(phrase: str) -> re.Pattern:
 
 def hard_hits(text: str, rb: Rulebook, lang: str = "EN") -> list[str]:
     """Banned phrases found in text, lowercase, sorted: the base list plus the market's. Whole words only, except in a
-    language written without spaces (Japanese), where a phrase matches anywhere."""
+    language written without spaces (Japanese), where a non-ASCII phrase matches anywhere (Latin-script words stay whole-word)."""
     low = text.lower()
     words = set(rb.banned_words) | set((rb.markets.get(lang) or {}).get("banned", ()))
     if lang in _NO_SPACES:
-        return sorted(w for w in words if w in low or _pattern(w).search(low))
+        return sorted(w for w in words if (w in low if not w.isascii() else _pattern(w).search(low)))
     return sorted(w for w in words if _pattern(w).search(low))
