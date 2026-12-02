@@ -1,6 +1,7 @@
 """endcard.py — the end card PNG per format: logo (or the brand name as text) above the wrapped disclaimer, made with ffmpeg
 drawtext (DejaVu Sans Bold). No PIL: line widths are estimated from a per-character width, set above DejaVu Sans Bold's real
 average so the text stays inside 86 % of the frame (checked against the rendered pixels in tests/test_endcard.py)."""
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -15,6 +16,7 @@ TEXT_W = 0.86             # text lines stay within this share of the frame width
 LOGO_W, LOGO_H_MAX = 0.40, 0.25      # logo: 40 % of the width, at most a quarter of the height
 LINE_GAP = 1.35
 CJK_EM = 1.0              # a CJK glyph is one em wide
+# face index 0 of the Debian NotoSansCJK-Bold.ttc is the JP face (assumption; checked at the image rebuild)
 JA_FONT = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
 
 
@@ -34,18 +36,48 @@ def disclaimer_px(fmt):
     return round(0.04 * min(FORMATS[fmt]))
 
 
+NO_START = "、。，．」』）】！？ー・：；…"       # kinsoku: never start a line
+NO_END = "「『（【"                           # never end a line
+
+
+def _wrap_ja(text, per):
+    """Character wrap for Japanese: a run of [A-Za-z0-9] is one unit (split only if longer than a line), kinsoku marks
+    follow NO_START / NO_END, a space never starts or ends a line. A line may overflow by one character to keep a closing mark."""
+    units = []
+    for m in re.finditer(r"[A-Za-z0-9]+|.", text.strip(), re.S):
+        u = m.group()
+        if u[0].isascii() and u[0].isalnum() and len(u) > per:
+            units += [u[i:i + per] for i in range(0, len(u), per)]
+        else:
+            units.append(u)
+    lines, cur = [], ""
+    for u in units:
+        if u.isspace():
+            if cur:
+                cur += " "
+            continue
+        if cur and len(cur.rstrip()) + len(u) > per:
+            cur = cur.rstrip()
+            if u in NO_START and len(cur) <= per:        # overflow by one to keep the closing mark on the line
+                cur += u
+                continue
+            carry = ""
+            if u in NO_START and len(cur) > 1:           # already one over: the last character goes down with it
+                carry, cur = cur[-1], cur[:-1]
+            while len(cur) > 1 and cur[-1] in NO_END:
+                carry, cur = cur[-1] + carry, cur[:-1]
+            lines.append(cur.rstrip())
+            cur = carry
+        cur += u
+    cur = cur.strip()
+    return lines + ([cur] if cur else [])
+
+
 def wrap(text, fs, max_w, lang="EN"):
     """Greedy wrap on est_width; Japanese breaks between characters (never before 、。), other languages between words
     (a word wider than max_w is split)."""
     if lang == "JA":
-        per = max(1, int(max_w // (fs * CJK_EM)))
-        lines, cur = [], ""
-        for ch in text.strip():
-            if len(cur) >= per and ch not in "、。":
-                lines.append(cur)
-                cur = ""
-            cur += ch
-        return lines + ([cur] if cur else [])
+        return _wrap_ja(text, max(1, int(max_w // (fs * CJK_EM))))
     per = max(1, int(max_w // (fs * CHAR_EM)))
     lines, cur = [], ""
     for word in text.split():

@@ -205,3 +205,33 @@ def test_german_card_renders_umlauts(tmp_path):
     out = tmp_path / "c.png"
     info = endcard.make("1X1", "Jede Anfrage prüft eine Fachperson. Betreuungspläne sind verschieden.", out, lang="DE")
     assert out.stat().st_size > 1000 and info["lines"]
+
+
+def test_wrap_japanese_keeps_a_latin_run_whole():
+    for text, per in [("Merraのご相談は医療者が確認します。", 5), ("ご相談はMerraが確認します", 8), ("ご相談はMerraが確認します", 6), ("ご相談はMerraが確認します", 7)]:
+        lines = endcard.wrap(text, 40, 40 * per, lang="JA")
+        assert "".join(lines) == text and any("Merra" in l for l in lines), lines     # never split across a break
+
+
+def test_wrap_japanese_splits_a_latin_run_longer_than_the_line():
+    lines = endcard.wrap("x" * 20, 40, 40 * 8, lang="JA")
+    assert "".join(lines) == "x" * 20 and all(len(l) <= 8 for l in lines)
+
+
+@pytest.mark.parametrize("mark", "」！？")
+def test_wrap_japanese_closing_marks_never_start_a_line(mark):
+    text = "あいうえおかきく" + mark + "けこ"
+    lines = endcard.wrap(text, 40, 40 * 8, lang="JA")
+    assert "".join(lines) == text and not any(l[0] in endcard.NO_START for l in lines)
+
+
+def test_wrap_japanese_opening_bracket_never_ends_a_line():
+    text = "あいうえおかき「けこさし」"
+    lines = endcard.wrap(text, 40, 40 * 8, lang="JA")
+    assert "".join(lines) == text and not any(l[-1] in endcard.NO_END for l in lines)
+
+
+def test_wrap_japanese_a_space_never_starts_or_ends_a_line():
+    text = "あいうえおかきく けこさしすせそた ちつ"
+    lines = endcard.wrap(text, 40, 40 * 8, lang="JA")
+    assert all(l == l.strip() and l for l in lines) and "".join(lines).replace(" ", "") == text.replace(" ", "")
