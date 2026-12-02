@@ -2,11 +2,11 @@
 # The Restfield wordmark: brand/logo.png, warm off-white (#F3EEE6) on transparent, 1600 px wide, trimmed to the letters.
 # Needs only ffmpeg (drawtext). Usage: brand/make-logo.sh [out.png]   (default: brand/logo.png next to this script)
 # Font: Lora (upstream Lora[wght].ttf renamed, default weight 400; SIL OFL 1.1, licence in brand/fonts/): a calm, well-balanced serif with a soft
-# calligraphic stroke. Change NAME, FONT or WIDTH to remake it.
+# calligraphic stroke. Change NAME (or set LOGO_NAME), FONT or WIDTH to remake it.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 out="${1:-$here/logo.png}"
-NAME="Restfield"
+NAME="${LOGO_NAME:-Restfield}"
 FONT="$here/fonts/Lora-Variable.ttf"
 COLOR="F3EEE6"
 WIDTH=1600

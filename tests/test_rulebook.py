@@ -134,3 +134,16 @@ def test_japanese_latin_word_against_japanese_text(tmp_path):
     assert rulebook.hard_hits("オゼンピックではなくOzempicで", rb, "JA") == ["ozempic", "オゼンピック"]
     assert rulebook.hard_hits("fastで", rb, "JA") == ["fast"]
     assert rulebook.hard_hits("breakfast", rb, "JA") == []
+
+
+def test_weight_brand_rulebook():
+    rb = load(Path(__file__).resolve().parents[1] / "brands" / "weight" / "rulebook.yaml")
+    assert rb.brand == "Merra" and rb.category == "weight health"
+    for m in ("DE", "JA", "ES"):
+        assert rb.markets[m]["disclaimer"] and rb.markets[m]["banned"], m
+    assert hard_hits("オゼンピックで", rb, "JA")
+    assert hard_hits("Abnehmspritze", rb, "DE")
+    assert hard_hits("inyección para adelgazar", rb, "ES")
+    assert hard_hits("lose weight fast", rb, "EN")
+    for text in rb.claims + rb.shots:
+        assert hard_hits(text, rb, "EN") == [], text
