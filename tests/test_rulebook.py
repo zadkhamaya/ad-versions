@@ -147,3 +147,13 @@ def test_weight_brand_rulebook():
     assert hard_hits("lose weight fast", rb, "EN")
     for text in rb.claims + rb.shots:
         assert hard_hits(text, rb, "EN") == [], text
+
+
+def test_weight_disclaimers_pass_their_own_lists():
+    rb = load(Path(__file__).resolve().parents[1] / "brands" / "weight" / "rulebook.yaml")
+    assert hard_hits(rb.disclaimer, rb, "EN") == []
+    for m in ("DE", "JA", "ES"):
+        assert hard_hits(rb.markets[m]["disclaimer"], rb, m) == [], m
+    assert hard_hits("lose 20 % in a month", rb, "EN")
+    assert hard_hits("lose 20% in a month", rb, "EN")
+    assert hard_hits("Abnehmspritzen", rb, "DE") and hard_hits("zehn Kilos", rb, "DE")

@@ -10,6 +10,7 @@ __pycache__/
 *.wav
 !n8n/fixtures/broll/*.mp4
 !brand/music.m4a
+!brands/*/music.m4a
 out/
 docker/.env.local
 docs/overnight-report.md

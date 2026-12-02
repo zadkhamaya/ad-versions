@@ -18,7 +18,7 @@ banned_words: [cure, cures, treat insomnia, guaranteed, guarantee, clinically pr
                before and after, miracle, instant results, 100%, risk-free, sleeping pill, sleeping pills,
                melatonin, medication, medicine, prescription, script, request treatment, get your prescription,
                discount, limited time, free consult,
-               treat, treats, treatment, before/after, price, prices, $, today only, hurry, act now, last chance,
+               treat, treats, treatment, before/after, price, prices, $, today only, hurry, act now, last chance, "%",
                ozempic, wegovy, mounjaro, saxenda, semaglutide, tirzepatide, glp-1, glp1, jab, shot, injection,
                weight-loss injection, weight loss injection, kilos, kg, lose weight fast, fast, easy,
                transformation, slim, skinny, diet pill, diet pills]
@@ -39,10 +39,10 @@ tone: "calm, warm, plain; the viewer is capable, never ashamed or frightened; no
 # them before any real use.
 markets:
   DE:
-    disclaimer: "Eine Ärztin oder ein Arzt prüft jede Anfrage. Behandlungspläne unterscheiden sich von Person zu Person."
-    banned: [abnehmspritze, spritze, abnehmen in, schnell abnehmen, vorher nachher, kilo]
+    disclaimer: "Eine medizinische Fachperson prüft jede Anfrage. Betreuungspläne unterscheiden sich von Person zu Person."
+    banned: [abnehmspritze, spritze, abnehmen in, schnell abnehmen, vorher nachher, kilo, kilos, abnehmspritzen]
   JA:
-    disclaimer: "すべてのご相談は医師が確認します。ケアプランは人によって異なります。"
+    disclaimer: "すべてのご相談は医療者が確認します。ケアプランは人によって異なります。"
     banned: [痩せる注射, 注射, ダイエット注射, オゼンピック, ウゴービ, マンジャロ, 痩せ薬, ビフォーアフター, キロ, すぐ痩せる]
   ES:
     disclaimer: "Un profesional sanitario valora cada solicitud. Los planes de cuidados varían de una persona a otra."
