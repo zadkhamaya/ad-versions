@@ -203,6 +203,7 @@ footer { margin-top: 24px; }
 /* footer: the kit's closing band on blue; contact and links on top, the wordmark across the full width, the clock under it */
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .foot { background: var(--blue); color: var(--canvas); overflow: hidden; }
+.foot > .wrap { max-width: none; }  /* the band runs the full screen width, so the wordmark reaches the side margins */
 .foot ::selection { background: var(--canvas); color: var(--blue); }
 .foot :focus-visible { outline-color: var(--canvas); }
 .foot-top { display: grid; grid-template-columns: minmax(0, 6fr) repeat(3, minmax(0, 2fr)); gap: 32px var(--gap, clamp(14px, 1.7vw, 24px));
