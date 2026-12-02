@@ -1,6 +1,6 @@
 # trixie (Debian 13) ships ffmpeg 7.x; bookworm's 5.1 has no drawtext `text_align`, which media/sheet.py uses
 FROM python:3.12-slim-trixie
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core fonts-noto-cjk && rm -rf /var/lib/apt/lists/*
 # faster-whisper's model downloads here, on the persisted data volume: it survives a container recreate (first run needs internet once)
 ENV HF_HOME=/data/hf
 WORKDIR /app

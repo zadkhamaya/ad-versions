@@ -109,3 +109,35 @@ def test_a_tokenless_script_word_rides_on_its_neighbour():
     assert words[1] == {"w": "better —", "start": 0.4, "end": 0.8}
     words, _ = from_script("— Sleep better tonight with us", heard)                       # first word: waits for the next one
     assert [w["w"] for w in words][:2] == ["— Sleep", "better"] and words[0]["start"] == 0
+
+
+from media import captions
+
+
+def test_units_japanese_are_phrases():
+    u = captions.units("体重と健康のサポートを、自宅から。", "JA")
+    assert "".join(u) == "体重と健康のサポートを、自宅から。" and len(u) >= 3
+
+
+def test_units_other_languages_are_words():
+    assert captions.units("Unterstützung von zu Hause.", "DE") == ["Unterstützung", "von", "zu", "Hause."]
+
+
+def test_from_script_japanese_timing():
+    heard = [{"w": "体重と", "start": 0.0, "end": 0.5}, {"w": "健康の", "start": 0.5, "end": 1.0},
+             {"w": "サポートを", "start": 1.0, "end": 1.6}]
+    words, wer = captions.from_script("体重と健康のサポートを", heard, lang="JA")
+    assert wer == 0.0 and words[0]["start"] == 0.0 and words[-1]["end"] == 1.6
+
+
+def test_ass_japanese_font_and_no_spaces():
+    w = [{"w": "体重と", "start": 0.0, "end": 0.5}, {"w": "健康の", "start": 0.5, "end": 1.0}]
+    ass = captions.to_ass(w, "9X16", lang="JA")
+    assert "Style: Default,Noto Sans CJK JP," in ass
+    assert ",体重と健康の" in ass
+
+
+def test_ass_japanese_groups_by_characters():
+    w = [{"w": "あいうえお", "start": i, "end": i + 1} for i in range(3)]       # 15 characters
+    lines = [l for l in captions.to_ass(w, "9X16", lang="JA").splitlines() if l.startswith("Dialogue:")]
+    assert len(lines) == 2                                                     # 10 + 5, never over 12
