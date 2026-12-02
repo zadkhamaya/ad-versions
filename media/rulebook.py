@@ -43,12 +43,14 @@ def disclaimer_for(rb: Rulebook, lang: str) -> str:
     return (rb.markets.get(lang) or {}).get("disclaimer") or rb.disclaimer
 
 
-def _pattern(phrase: str) -> re.Pattern:
+def _pattern(phrase: str, ascii_bounds: bool = False) -> re.Pattern:
     """A banned phrase as a regex: its words joined by any run of spaces, line breaks or hyphens ("doctor\\nrecommended",
     "clinically-proven"); whole words only, the word boundary applied on a side only where the phrase has a word character
-    ("$" must hit "$49", "100%" must not hit "1100%")."""
+    ("$" must hit "$49", "100%" must not hit "1100%"). With ascii_bounds the boundary is an ASCII letter or digit only, so a Latin
+    word written against Japanese text ("Ozempicで") still hits while "breakfast" does not hit "fast"."""
+    wc = "A-Za-z0-9" if ascii_bounds else r"\w"
     body = r"[\s-]+".join(re.escape(w) for w in re.split(r"[\s-]+", phrase) if w)
-    return re.compile((r"(?<!\w)" if re.match(r"\w", phrase) else "") + body + (r"(?!\w)" if re.search(r"\w$", phrase) else ""))
+    return re.compile((f"(?<![{wc}])" if re.match(r"\w", phrase) else "") + body + (f"(?![{wc}])" if re.search(r"\w$", phrase) else ""))
 
 
 def hard_hits(text: str, rb: Rulebook, lang: str = "EN") -> list[str]:
@@ -57,5 +59,5 @@ def hard_hits(text: str, rb: Rulebook, lang: str = "EN") -> list[str]:
     low = text.lower()
     words = set(rb.banned_words) | set((rb.markets.get(lang) or {}).get("banned", ()))
     if lang in _NO_SPACES:
-        return sorted(w for w in words if (w in low if not w.isascii() else _pattern(w).search(low)))
+        return sorted(w for w in words if (w in low if not w.isascii() else _pattern(w, ascii_bounds=True).search(low)))
     return sorted(w for w in words if _pattern(w).search(low))

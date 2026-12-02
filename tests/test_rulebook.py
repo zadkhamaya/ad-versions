@@ -125,3 +125,12 @@ def test_german_plural_is_not_a_hit(tmp_path):
     # documented limit: German matches whole words only, so the plural "Abnehmspritzen" does not hit "abnehmspritze"
     rb = _rb(tmp_path)
     assert rulebook.hard_hits("Keine Abnehmspritzen nötig", rb, "DE") == []
+
+
+def test_japanese_latin_word_against_japanese_text(tmp_path):
+    p = tmp_path / "rulebook.yaml"
+    p.write_text(WEIGHT.replace("[ozempic,", "[fast, ozempic,"), encoding="utf-8")
+    rb = rulebook.load(p)
+    assert rulebook.hard_hits("オゼンピックではなくOzempicで", rb, "JA") == ["ozempic", "オゼンピック"]
+    assert rulebook.hard_hits("fastで", rb, "JA") == ["fast"]
+    assert rulebook.hard_hits("breakfast", rb, "JA") == []
