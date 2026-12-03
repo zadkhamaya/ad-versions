@@ -1,4 +1,4 @@
-"""The Brief form: dressed in the brand look, and the field list the scripts rely on is unchanged (field-0 to field-15)."""
+"""The Brief form: dressed in the brand look, and the field list the scripts rely on is unchanged (field-0 to field-15; run 2 adds field-16 Markets and field-17 Brand folder after them)."""
 import json
 import re
 from pathlib import Path
@@ -15,6 +15,7 @@ EXPECTED = [
     ("Required disclaimer", "text", True), ("Source clip", "file", False), ("Source clip link", "text", False),
     ("Shot list", "textarea", True), ("Look", "text", False), ("Landing URL", "text", False),
     ("Call to action", "text", False), ("Voice", "dropdown", False), ("B-roll", "dropdown", False),
+    ("Markets", "checkbox", False), ("Brand folder", "dropdown", False),
 ]
 
 
@@ -24,12 +25,13 @@ def test_fields_keep_their_order_types_and_required_flags():
 
 
 def test_no_extra_field_shifts_the_numbering():
-    assert len(FIELDS) == 16 and all(f["fieldType"] != "html" for f in FIELDS)
+    assert len(FIELDS) == 18 and all(f["fieldType"] != "html" for f in FIELDS)
 
 
 def test_dropdown_texts_are_matched_in_code_and_kept():
     opts = {f["fieldLabel"]: [o["option"] for o in f["fieldOptions"]["values"]] for f in FIELDS if f["fieldType"] == "dropdown"}
-    assert opts == {"Voice": ["Stand-in (free, flite)", "Real (RunPod)"], "B-roll": ["Stand-in clips (no GPU)", "Live (pods)"]}
+    assert opts == {"Voice": ["Stand-in (free, flite)", "Real (RunPod)"], "B-roll": ["Stand-in clips (no GPU)", "Live (pods)"],
+                    "Brand folder": ["brand", "brands/weight"]}
 
 
 def test_the_plain_form_is_empty():

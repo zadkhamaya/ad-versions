@@ -241,6 +241,27 @@ Answer: `{"folder": "runs/r1"}`. A `run_id` outside letters, digits, `-`, `_` (1
   text (a different length is a 422), a text flagged `true` is a spoken line, and any bracket character in it, `( ) ( ) [ ] { } 【 】 < >`
   (full-width too), adds the hit `brackets`: `{"texts": ["Sleep (really) better"], "voice": [true]}` gives `{"hits": [["brackets"]]}`.
 
+## GET /markets
+
+The version matrix per market, from `config/markets.yaml`: `{"EN": {"lengths": [6, 15, 30], "formats": ["9X16", "1X1", "16X9"]},
+"DE": {"lengths": [15], "formats": ["9X16", "1X1"]}, ...}`. n8n builds the render plan from it. A version id outside this matrix
+(`H1_6S_9X16_DE`) is a 422 on `/render`, `/fit`, `/transcribe` and `/package`.
+
+## POST /fit
+
+Voices one line before any render and says whether it fits its slot. The voice-over is cached per run, so `/render` reuses it.
+
+```json
+{"run_id": "r1", "version": "H1_15S_9X16_DE", "vo_text": "Hallo zusammen.", "voice": "runpod"}
+```
+
+Answer: `{"version", "vo_s", "budget_s", "ratio", "verdict", "cached", "readback"}`. `budget_s` is the length minus the end card;
+`ratio` = `vo_s / budget_s`; `verdict` is `fits` (ratio at most 1.0), `tempo` (at most 1.08: `/render` speeds the voice up, never past
+1.08) or `long`. With the real voice, Whisper reads the line back in the version's language (the brand name as hotword) and checks it
+against `vo_text` with the `/transcribe` rule; on a miss the line is voiced once more with another seed. `readback` is `ok`, `retake`
+(the second take passed and is the one `/render` uses), `miss` (both failed; n8n drops the line) or `skipped` (stand-in voice, or
+Whisper failed). `vo_text` with a bracket is a 422.
+
 ## GET /health
 
 `{"ok": true}`. It answers even while renders are queued.

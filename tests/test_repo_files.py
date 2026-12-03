@@ -50,7 +50,9 @@ def test_the_render_body_passes_the_brand_logo():
     import json
     wf = json.loads((ROOT / "n8n" / "workflow.json").read_text())
     plan = next(n for n in wf["nodes"] if n["name"] == "Render: plan")
-    assert "music: 'brand/music.m4a', logo: 'brand/logo.png'" in plan["parameters"]["jsCode"]
+    code = plan["parameters"]["jsCode"]
+    assert "const BRAND = S.brand_dir || 'brand';" in code                 # the form's Brand folder, run 1's 'brand' by default
+    assert "music: BRAND + '/music.m4a', logo: BRAND + '/logo.png'" in code
 
 
 def _wf_code(name):
