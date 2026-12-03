@@ -139,6 +139,21 @@
         ]
        },
        "requiredField": false
+      },
+      {
+       "fieldLabel": "Brand folder",
+       "fieldType": "dropdown",
+       "requiredField": false,
+       "fieldOptions": {
+        "values": [
+         {
+          "option": "brand"
+         },
+         {
+          "option": "brands/weight"
+         }
+        ]
+       }
       }
      ]
     },
@@ -166,7 +181,7 @@
    ],
    "parameters": {
     "mode": "runOnceForAllItems",
-    "jsCode": "// Brief form answers (the Shot list field was called Beats; a script that still posts Beats is read) -> the run: id, brief fields, voice and b-roll switches, link or upload.\nconst item = $input.first();\nconst f = item.json;\nconst run_id = String($execution.id);\nif (!/^[A-Za-z0-9_-]{1,64}$/.test(run_id)) throw new Error('execution id ' + run_id + ' is not a valid run id');\nconst txt = (k) => String(f[k] == null ? '' : f[k]).trim();\nconst brief = {\n  brand: txt('Brand'), product: txt('Product'), audience: txt('Audience'), offer: txt('Offer'),\n  key_messages: [txt('Key message 1'), txt('Key message 2'), txt('Key message 3')].filter(Boolean),\n  disclaimer: txt('Required disclaimer'), look: txt('Look'), beats: String(f['Shot list'] != null ? f['Shot list'] : (f['Beats'] == null ? '' : f['Beats'])),\n};\nfor (const k of ['brand', 'product', 'offer']) if (!brief[k]) throw new Error('the brief needs a ' + k);\nif (brief.key_messages.length < 3) throw new Error('the brief needs 3 key messages');\nif (!brief.beats.trim()) throw new Error('the brief needs a shot list');\nconst link = txt('Source clip link');\nif (link && !/^https:\\/\\/\\S+$/i.test(link)) throw new Error('Source clip link must be an https:// address (no spaces)');\nconst bin = item.binary || {};\nconst key = Object.keys(bin)[0];\nif (!link && !key) throw new Error('give a source clip: upload a file or paste an https link');\n// Voice and B-roll are separate switches, both defaulting to the stand-in (a missing field is the stand-in, the safe default).\n// The old single \"Dry run\" checkbox is still honoured when a script posts it: [] (unticked) meant live b-roll and the real voice.\nconst legacy = f['Dry run'];\nconst voice_mode = (Array.isArray(legacy) && legacy.length === 0) || /^real/i.test(txt('Voice')) ? 'real' : 'stand-in';\nconst broll_mode = (Array.isArray(legacy) && legacy.length === 0) || /^live/i.test(txt('B-roll')) ? 'live' : 'stand-in';\nconst dry_run = broll_mode !== 'live';        // the b-roll switch of the first half: stand-in clips, no pods\nconst landing = txt('Landing URL');\nif (landing && !/^https:\\/\\/\\S+$/i.test(landing)) throw new Error('Landing URL must be an https:// address (no spaces)');\n// Markets: en-AU is always made; the ticked German, Japanese and Spanish markets follow (a checkbox answer is an array, or a comma list).\nconst ticked = Array.isArray(f['Markets']) ? f['Markets'] : String(f['Markets'] == null ? '' : f['Markets']).split(',');\nconst markets = ['en-AU', ...['de-DE', 'ja-JP', 'es-ES'].filter((m) => ticked.map((x) => String(x).trim()).includes(m))];\nbrief.landing_url = landing; brief.cta = txt('Call to action') || 'Learn More';\nreturn [{ json: { run_id, brief, markets, dry_run, voice_mode, broll_mode, link, source_origin: link ? 'link' : 'upload' }, binary: link ? {} : { data: bin[key] } }];\n"
+    "jsCode": "// Brief form answers (the Shot list field was called Beats; a script that still posts Beats is read) -> the run: id, brief fields, voice and b-roll switches, link or upload.\nconst item = $input.first();\nconst f = item.json;\nconst run_id = String($execution.id);\nif (!/^[A-Za-z0-9_-]{1,64}$/.test(run_id)) throw new Error('execution id ' + run_id + ' is not a valid run id');\nconst txt = (k) => String(f[k] == null ? '' : f[k]).trim();\nconst brief = {\n  brand: txt('Brand'), product: txt('Product'), audience: txt('Audience'), offer: txt('Offer'),\n  key_messages: [txt('Key message 1'), txt('Key message 2'), txt('Key message 3')].filter(Boolean),\n  disclaimer: txt('Required disclaimer'), look: txt('Look'), beats: String(f['Shot list'] != null ? f['Shot list'] : (f['Beats'] == null ? '' : f['Beats'])),\n};\nfor (const k of ['brand', 'product', 'offer']) if (!brief[k]) throw new Error('the brief needs a ' + k);\nif (brief.key_messages.length < 3) throw new Error('the brief needs 3 key messages');\nif (!brief.beats.trim()) throw new Error('the brief needs a shot list');\nconst link = txt('Source clip link');\nif (link && !/^https:\\/\\/\\S+$/i.test(link)) throw new Error('Source clip link must be an https:// address (no spaces)');\nconst bin = item.binary || {};\nconst key = Object.keys(bin)[0];\nif (!link && !key) throw new Error('give a source clip: upload a file or paste an https link');\n// Voice and B-roll are separate switches, both defaulting to the stand-in (a missing field is the stand-in, the safe default).\n// The old single \"Dry run\" checkbox is still honoured when a script posts it: [] (unticked) meant live b-roll and the real voice.\nconst legacy = f['Dry run'];\nconst voice_mode = (Array.isArray(legacy) && legacy.length === 0) || /^real/i.test(txt('Voice')) ? 'real' : 'stand-in';\nconst broll_mode = (Array.isArray(legacy) && legacy.length === 0) || /^live/i.test(txt('B-roll')) ? 'live' : 'stand-in';\nconst dry_run = broll_mode !== 'live';        // the b-roll switch of the first half: stand-in clips, no pods\nconst landing = txt('Landing URL');\nif (landing && !/^https:\\/\\/\\S+$/i.test(landing)) throw new Error('Landing URL must be an https:// address (no spaces)');\n// Markets: en-AU is always made; the ticked German, Japanese and Spanish markets follow (a checkbox answer is an array, or a comma list).\nconst ticked = Array.isArray(f['Markets']) ? f['Markets'] : String(f['Markets'] == null ? '' : f['Markets']).split(',');\nconst markets = ['en-AU', ...['de-DE', 'ja-JP', 'es-ES'].filter((m) => ticked.map((x) => String(x).trim()).includes(m))];\nconst brand_dir = txt('Brand folder') === 'brands/weight' ? 'brands/weight' : 'brand';       // the media service must run with the matching BRAND_DIR\nbrief.landing_url = landing; brief.cta = txt('Call to action') || 'Learn More';\nreturn [{ json: { run_id, brief, markets, brand_dir, dry_run, voice_mode, broll_mode, link, source_origin: link ? 'link' : 'upload' }, binary: link ? {} : { data: bin[key] } }];\n"
    }
   },
   {
@@ -1330,7 +1345,7 @@
    ],
    "parameters": {
     "mode": "runOnceForAllItems",
-    "jsCode": "// The 18 versions in naming.matrix() order; a version whose hook or length line was dropped is not made, and says why.\nconst S = $input.first().json;\nconst HOOKS = ['H1', 'H2'], LENGTHS = [6, 15, 30], FORMATS = ['9X16', '1X1', '16X9'];\nconst items = [], notMade = [];\nfor (const h of HOOKS) for (const l of LENGTHS) for (const f of FORMATS) {\n  const version = h + '_' + l + 'S_' + f;\n  const hook = (S.hooks || []).find((x) => x.id === h);\n  const line = hook && hook.lines && hook.lines[String(l)];\n  if (!hook) { notMade.push({ version, hook: h, length_s: l, fmt: f, reason: 'hook ' + h + ' was dropped by the compliance pass' }); continue; }\n  if (!line) { notMade.push({ version, hook: h, length_s: l, fmt: f, reason: 'the ' + l + ' s line of ' + h + ' was dropped by the compliance pass' }); continue; }\n  const body = {\n    run_id: S.run_id, version, source: S.source, beats: S.beats, vo_text: line, disclaimer: S.disclaimer,\n    music: 'brand/music.m4a', logo: 'brand/logo.png', brand: S.rulebook.brand, voice: S.voice_mode === 'real' ? 'runpod' : 'stub',\n  };\n  const slots = (S.slots && S.slots[h]) || {};\n  if (l !== 6 && Object.keys(slots).length) body.broll = slots;      // the 6 s edit has no cutaway: the field stays out\n  items.push({ json: { version, hook: h, length_s: l, fmt: f, line, body } });\n}\nif (!items.length) throw new Error('render: no version can be made (every hook was dropped)');\n// a random per-run token (128 bits) for the contact sheet's public link; it goes to run.json with the form URL\nconst sheet_token = require('crypto').randomBytes(16).toString('hex');\nitems.forEach((i) => { i.json.not_made = notMade; i.json.sheet_token = sheet_token; });\nreturn items;\n"
+    "jsCode": "// The version matrix of the markets ticked (GET /markets); a version whose hook or line was dropped (compliance, fit) is not made, and says why.\nconst S = $input.first().json;\nconst M = $('Markets: get matrix').first().json;\nconst LANG = { 'en-AU': 'EN', 'de-DE': 'DE', 'ja-JP': 'JA', 'es-ES': 'ES' };\nconst HOOKS = ['H1', 'H2'], LENGTHS = [6, 15, 30], FORMATS = ['9X16', '1X1', '16X9'];\nconst BRAND = S.brand_dir || 'brand';\nconst items = [], notMade = [];\nfor (const mk of S.markets || ['en-AU']) {\n  const lang = LANG[mk];\n  if (!lang || !M[lang]) continue;\n  const disclaimer = lang === 'EN' ? S.disclaimer : (((S.rulebook.markets || {})[lang] || {}).disclaimer || S.disclaimer);\n  for (const h of HOOKS) for (const l of LENGTHS) for (const f of FORMATS) {\n    if (!M[lang].lengths.includes(l) || !M[lang].formats.includes(f)) continue;\n    const version = h + '_' + l + 'S_' + f + (lang === 'EN' ? '' : '_' + lang);\n    const hook = (S.hooks || []).find((x) => x.id === h);\n    const ml = ((S.market_lines || {})[lang] || {})[h];\n    const line = lang === 'EN' ? (hook && hook.lines && hook.lines[String(l)]) : (ml && ml.line);\n    if (lang === 'EN' && !hook) { notMade.push({ version, hook: h, length_s: l, fmt: f, lang, reason: 'hook ' + h + ' was dropped by the compliance pass' }); continue; }\n    if (!line) { notMade.push({ version, hook: h, length_s: l, fmt: f, lang, reason: 'the ' + l + ' s ' + mk + ' line of ' + h + ' was dropped (compliance or fit)' }); continue; }\n    const body = { run_id: S.run_id, version, source: S.source, beats: S.beats, vo_text: line, disclaimer,\n      music: BRAND + '/music.m4a', logo: BRAND + '/logo.png', brand: S.rulebook.brand, voice: S.voice_mode === 'real' ? 'runpod' : 'stub' };\n    const slots = (S.slots && S.slots[h]) || {};\n    if (l !== 6 && Object.keys(slots).length) body.broll = slots;      // the 6 s edit has no cutaway: the field stays out\n    items.push({ json: { version, hook: h, length_s: l, fmt: f, lang, market: mk, line, back: lang === 'EN' ? '' : ml.back || '', body } });\n  }\n}\nif (!items.length) throw new Error('render: no version can be made (every hook was dropped)');\n// a random per-run token (128 bits) for the contact sheet's public link; it goes to run.json with the form URL\nconst sheet_token = require('crypto').randomBytes(16).toString('hex');\nitems.forEach((i) => { i.json.not_made = notMade; i.json.sheet_token = sheet_token; });\nreturn items;\n"
    }
   },
   {
@@ -1387,7 +1402,7 @@
    ],
    "parameters": {
     "mode": "runOnceForEachItem",
-    "jsCode": "const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\n// What went wrong in an HTTP answer (full response with neverError, or a node error item)\nconst httpFail = (r) => {\n  if (r.error) return clip(typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)), 300);\n  const b = r.body;\n  if (b && typeof b === 'object') {\n    if (typeof b.error === 'string') return clip(b.error, 300);\n    if (typeof b.detail === 'string') return clip(b.detail, 300);\n    if (Array.isArray(b.detail)) return clip(b.detail.map((d) => (d.loc ? d.loc.join('.') + ': ' : '') + (d.msg || '')).join('; '), 300);\n  }\n  return 'HTTP ' + r.statusCode;\n};\nconst httpOk = (r) => !r.error && r.statusCode >= 200 && r.statusCode < 300 && r.body && typeof r.body === 'object';\n// POST /render answered (or did not): keep the state, the file and the log's reasons; a failure becomes `failed`, never a stop.\nconst it = $('Render: loop').item.json;\nconst r = $input.item.json;\nconst ok = httpOk(r) && typeof r.body.file === 'string';\nconst log = (ok ? r.body.log : (r.body && r.body.log)) || {};\nconst { body, ...rest } = it;\nconst error = ok ? null : httpFail(r);\nreturn { json: {\n  ...rest,\n  render: { ok, file: ok ? r.body.file : null, error, reasons: ok ? (log.reasons || []) : ['render failed: ' + error],\n    log: { voice: log.voice, vo_s: log.vo_s, vo_cached: log.vo_cached, caption_wer: log.caption_wer, broll_match: log.broll_match } },\n  check_body: ok ? { file: r.body.file, version: it.version } : null,\n} };\n"
+    "jsCode": "const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\n// What went wrong in an HTTP answer (full response with neverError, or a node error item)\nconst httpFail = (r) => {\n  if (r.error) return clip(typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)), 300);\n  const b = r.body;\n  if (b && typeof b === 'object') {\n    if (typeof b.error === 'string') return clip(b.error, 300);\n    if (typeof b.detail === 'string') return clip(b.detail, 300);\n    if (Array.isArray(b.detail)) return clip(b.detail.map((d) => (d.loc ? d.loc.join('.') + ': ' : '') + (d.msg || '')).join('; '), 300);\n  }\n  return 'HTTP ' + r.statusCode;\n};\nconst httpOk = (r) => !r.error && r.statusCode >= 200 && r.statusCode < 300 && r.body && typeof r.body === 'object';\n// POST /render answered (or did not): keep the state, the file and the log's reasons; a failure becomes `failed`, never a stop.\nconst it = $('Render: loop').item.json;\nconst r = $input.item.json;\nconst ok = httpOk(r) && typeof r.body.file === 'string';\nconst log = (ok ? r.body.log : (r.body && r.body.log)) || {};\nconst { body, ...rest } = it;\nconst error = ok ? null : httpFail(r);\nreturn { json: {\n  ...rest,\n  disclaimer: body ? body.disclaimer : undefined,\n  render: { ok, file: ok ? r.body.file : null, error, reasons: ok ? (log.reasons || []) : ['render failed: ' + error],\n    log: { voice: log.voice, vo_s: log.vo_s, vo_cached: log.vo_cached, caption_wer: log.caption_wer, broll_match: log.broll_match } },\n  check_body: ok ? { file: r.body.file, version: it.version } : null,\n} };\n"
    }
   },
   {
@@ -1628,7 +1643,7 @@
    ],
    "parameters": {
     "mode": "runOnceForEachItem",
-    "jsCode": "const llmText = (r) => { const c = r && r.choices && r.choices[0] && r.choices[0].message ? r.choices[0].message.content : ''; return Array.isArray(c) ? c.map((p) => (p && p.text) || '').join('') : String(c == null ? '' : c); };\nconst parseJson = (s) => JSON.parse(String(s).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```\\s*$/, ''));\nconst cost = (r) => Number((r && r.usage && r.usage.cost) || 0);\nconst clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\n// What went wrong in an HTTP answer (full response with neverError, or a node error item)\nconst httpFail = (r) => {\n  if (r.error) return clip(typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)), 300);\n  const b = r.body;\n  if (b && typeof b === 'object') {\n    if (typeof b.error === 'string') return clip(b.error, 300);\n    if (typeof b.detail === 'string') return clip(b.detail, 300);\n    if (Array.isArray(b.detail)) return clip(b.detail.map((d) => (d.loc ? d.loc.join('.') + ': ' : '') + (d.msg || '')).join('; '), 300);\n  }\n  return 'HTTP ' + r.statusCode;\n};\n// The version's QA as docs/api.md \"How qa is merged\": render log reasons + /check + /transcribe + the end card read back.\nconst it = $('QA: vision prompt').item.json;\nconst r = $input.item.json;\nconst S = $('Run: state for 12b').first().json;\nconst norm = (s) => String(s == null ? '' : s).toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();\nlet read = null, readError = null;\nif (it.vision_error) readError = it.vision_error;\nelse try { const t = parseJson(llmText(r)).text; read = String(t == null ? '' : t); } catch (e) { readError = it.vision_error || (r.error ? httpFail(r) : 'no readable answer'); }\n// a check that failed with no reason of its own still leaves one: a failure is never silent\nconst why = (ok, rs, what) => (ok || rs.length ? rs : [what + ' failed with no reason given']);\nconst reasons = [...it.render.reasons, ...why(it.check.passed, it.check.reasons, 'technical check'), ...why(it.transcribe.passed, it.transcribe.reasons, 'final-audio check')];\nconst matches = read !== null && norm(read) === norm(S.disclaimer);\nif (readError) reasons.push('end card: the disclaimer could not be read back (' + readError + ')');\nelse if (!matches) reasons.push('end card: the disclaimer read back differs from the approved text (\"' + clip(read, 120) + '\")');\nconst { body, ...rest } = it;\nreturn { json: {\n  version: it.version, hook: it.hook, length_s: it.length_s, fmt: it.fmt, line: it.line, not_made: it.not_made,\n  status: reasons.length ? 'failed' : 'passed', file: it.render.file,\n  qa: { passed: reasons.length === 0, reasons },\n  render: it.render.log, measured: it.check.measured, transcribe: { wer: it.transcribe.wer, banned: it.transcribe.banned, text: it.transcribe.text },\n  end_card: { file: it.end_card.file, read, matches, error: readError },\n  llm_usd: cost(r),\n} };\n"
+    "jsCode": "const llmText = (r) => { const c = r && r.choices && r.choices[0] && r.choices[0].message ? r.choices[0].message.content : ''; return Array.isArray(c) ? c.map((p) => (p && p.text) || '').join('') : String(c == null ? '' : c); };\nconst parseJson = (s) => JSON.parse(String(s).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```\\s*$/, ''));\nconst cost = (r) => Number((r && r.usage && r.usage.cost) || 0);\nconst clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\n// What went wrong in an HTTP answer (full response with neverError, or a node error item)\nconst httpFail = (r) => {\n  if (r.error) return clip(typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)), 300);\n  const b = r.body;\n  if (b && typeof b === 'object') {\n    if (typeof b.error === 'string') return clip(b.error, 300);\n    if (typeof b.detail === 'string') return clip(b.detail, 300);\n    if (Array.isArray(b.detail)) return clip(b.detail.map((d) => (d.loc ? d.loc.join('.') + ': ' : '') + (d.msg || '')).join('; '), 300);\n  }\n  return 'HTTP ' + r.statusCode;\n};\n// The version's QA as docs/api.md \"How qa is merged\": render log reasons + /check + /transcribe + the end card read back.\nconst it = $('QA: vision prompt').item.json;\nconst r = $input.item.json;\nconst S = $('Run: state for 12b').first().json;\nconst norm = (s) => String(s == null ? '' : s).toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();\nlet read = null, readError = null;\nif (it.vision_error) readError = it.vision_error;\nelse try { const t = parseJson(llmText(r)).text; read = String(t == null ? '' : t); } catch (e) { readError = it.vision_error || (r.error ? httpFail(r) : 'no readable answer'); }\n// a check that failed with no reason of its own still leaves one: a failure is never silent\nconst why = (ok, rs, what) => (ok || rs.length ? rs : [what + ' failed with no reason given']);\nconst reasons = [...it.render.reasons, ...why(it.check.passed, it.check.reasons, 'technical check'), ...why(it.transcribe.passed, it.transcribe.reasons, 'final-audio check')];\nconst expected = it.disclaimer != null ? it.disclaimer : S.disclaimer;      // the version's own market disclaimer\nconst matches = read !== null && norm(read) === norm(expected);\nif (readError) reasons.push('end card: the disclaimer could not be read back (' + readError + ')');\nelse if (!matches) reasons.push('end card: the disclaimer read back differs from the approved text (\"' + clip(read, 120) + '\")');\nconst { body, ...rest } = it;\nreturn { json: {\n  version: it.version, hook: it.hook, length_s: it.length_s, fmt: it.fmt, lang: it.lang, market: it.market, line: it.line, back: it.back, not_made: it.not_made,\n  status: reasons.length ? 'failed' : 'passed', file: it.render.file,\n  qa: { passed: reasons.length === 0, reasons },\n  render: it.render.log, measured: it.check.measured, transcribe: { wer: it.transcribe.wer, banned: it.transcribe.banned, text: it.transcribe.text },\n  end_card: { file: it.end_card.file, read, matches, error: readError },\n  llm_usd: cost(r),\n} };\n"
    }
   },
   {
@@ -1642,7 +1657,7 @@
    ],
    "parameters": {
     "mode": "runOnceForEachItem",
-    "jsCode": "// The render itself failed: the version is failed with the service's error, and the run goes on.\nconst it = $('Render: result').item.json;\nreturn { json: {\n  version: it.version, hook: it.hook, length_s: it.length_s, fmt: it.fmt, line: it.line, not_made: it.not_made,\n  status: 'failed', file: null, qa: { passed: false, reasons: it.render.reasons },\n  render: it.render.log, measured: null, transcribe: null, end_card: null, llm_usd: 0,\n} };\n"
+    "jsCode": "// The render itself failed: the version is failed with the service's error, and the run goes on.\nconst it = $('Render: result').item.json;\nreturn { json: {\n  version: it.version, hook: it.hook, length_s: it.length_s, fmt: it.fmt, lang: it.lang, market: it.market, line: it.line, back: it.back, not_made: it.not_made,\n  status: 'failed', file: null, qa: { passed: false, reasons: it.render.reasons },\n  render: it.render.log, measured: null, transcribe: null, end_card: null, llm_usd: 0,\n} };\n"
    }
   },
   {
@@ -1699,7 +1714,7 @@
    ],
    "parameters": {
     "mode": "runOnceForAllItems",
-    "jsCode": "const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\n// What went wrong in an HTTP answer (full response with neverError, or a node error item)\nconst httpFail = (r) => {\n  if (r.error) return clip(typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)), 300);\n  const b = r.body;\n  if (b && typeof b === 'object') {\n    if (typeof b.error === 'string') return clip(b.error, 300);\n    if (typeof b.detail === 'string') return clip(b.detail, 300);\n    if (Array.isArray(b.detail)) return clip(b.detail.map((d) => (d.loc ? d.loc.join('.') + ': ' : '') + (d.msg || '')).join('; '), 300);\n  }\n  return 'HTTP ' + r.statusCode;\n};\nconst httpOk = (r) => !r.error && r.statusCode >= 200 && r.statusCode < 300 && r.body && typeof r.body === 'object';\n// The summary line, the table for the form and the pre-ticked versions; the resume URL goes to run.json next.\nconst R = $('Sheet: body').first().json;\nconst sh = $input.first().json;\nconst S = $('Run: state for 12b').first().json;\nconst esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst sheet = httpOk(sh) && sh.body.file ? { file: sh.body.file } : { file: null, error: httpFail(sh) };\nconst byId = Object.fromEntries(R.results.map((r) => [r.version, r]));\nconst notMadeById = Object.fromEntries(R.not_made.map((n) => [n.version, n]));\nconst HOOKS = ['H1', 'H2'], LENGTHS = [6, 15, 30], FORMATS = ['9X16', '1X1', '16X9'];\nconst all = [];\nfor (const h of HOOKS) for (const l of LENGTHS) for (const f of FORMATS) all.push(h + '_' + l + 'S_' + f);\nconst passed = R.results.filter((r) => r.status === 'passed');\nconst failed = R.results.filter((r) => r.status === 'failed');\nconst first = (r) => r.version + ': ' + clip(r.qa.reasons[0], 90);\nlet summary = all.length + ' versions: ' + passed.length + ' passed, ' + failed.length + ' failed';\nif (failed.length) summary += ' (' + failed.slice(0, 5).map(first).join('; ') + (failed.length > 5 ? '; …' : '') + ')';\nif (R.not_made.length) summary += ', ' + R.not_made.length + ' not made';\nconst rows = all.map((v) => {\n  const r = byId[v];\n  if (!r) return '<tr><td>' + esc(v) + '</td><td>not made</td><td>' + esc(notMadeById[v] ? notMadeById[v].reason : '') + '</td></tr>';\n  return '<tr><td>' + esc(v) + '</td><td>' + (r.status === 'passed' ? 'passed' : '<b>FAILED</b>') + '</td><td>' + (r.qa.reasons.length ? r.qa.reasons.map(esc).join('<br>') : '') + '</td></tr>';\n}).join('');\n// the sheet is served by the \"Sheet link\" webhook of this workflow; the random token in the URL is what protects it\nconst sheet_url = sheet.file ? $execution.resumeFormUrl.match(/^https?:\\/\\/[^\\/]+/)[0] + '/webhook/ad-versions-sheet?run=' + encodeURIComponent(S.run_id) + '&token=' + R.sheet_token : null;\nconst html = '<p><b>' + esc(summary) + '</b></p>'\n  + (sheet_url ? '<p><a href=\"' + sheet_url + '\" target=\"_blank\">Contact sheet, full size</a> (green PASS, red FAIL)</p><p><img src=\"' + sheet_url + '\" width=\"900\" alt=\"contact sheet\"></p>'\n    : '<p>Contact sheet: not made (' + esc(sheet.error) + ')</p>')\n  + '<p>Tick the versions to put in the package (the ones that passed are ticked). To reject a version, leave it unticked and say why in the notes box, one note per line: <code>H2_6S_1X1: voice clipped</code>. '\n  + '<b>A version that failed QA can still go in:</b> tick it and write <code>VERSION: why</code> in the notes box; without that note it is rejected. Other lines in the box are a general note.</p>'\n  + '<table><thead><tr><th>Version</th><th>QA</th><th>Reasons</th></tr></thead><tbody>' + rows + '</tbody></table>';\nreturn [{ json: { summary, sheet, sheet_url, sheet_token: R.sheet_token, all, passed: passed.map((r) => r.version), default_checked: passed.map((r) => r.version).join(','), html,\n  form_url: $execution.resumeFormUrl, waiting_since: new Date().toISOString(),\n  results: R.results, not_made: R.not_made, llm_usd_12b: R.results.reduce((a, r) => a + (r.llm_usd || 0), 0) } }];\n"
+    "jsCode": "const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\n// What went wrong in an HTTP answer (full response with neverError, or a node error item)\nconst httpFail = (r) => {\n  if (r.error) return clip(typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)), 300);\n  const b = r.body;\n  if (b && typeof b === 'object') {\n    if (typeof b.error === 'string') return clip(b.error, 300);\n    if (typeof b.detail === 'string') return clip(b.detail, 300);\n    if (Array.isArray(b.detail)) return clip(b.detail.map((d) => (d.loc ? d.loc.join('.') + ': ' : '') + (d.msg || '')).join('; '), 300);\n  }\n  return 'HTTP ' + r.statusCode;\n};\nconst httpOk = (r) => !r.error && r.statusCode >= 200 && r.statusCode < 300 && r.body && typeof r.body === 'object';\n// The summary line, the table for the form and the pre-ticked versions; the resume URL goes to run.json next.\nconst R = $('Sheet: body').first().json;\nconst sh = $input.first().json;\nconst S = $('Run: state for 12b').first().json;\nconst esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst sheet = httpOk(sh) && sh.body.file ? { file: sh.body.file } : { file: null, error: httpFail(sh) };\nconst byId = Object.fromEntries(R.results.map((r) => [r.version, r]));\nconst notMadeById = Object.fromEntries(R.not_made.map((n) => [n.version, n]));\nconst all = $('Render: plan').all().map((i) => i.json.version).concat(R.not_made.map((n) => n.version));      // the plan's own list: 18 for English only, up to 30 with markets\nconst passed = R.results.filter((r) => r.status === 'passed');\nconst failed = R.results.filter((r) => r.status === 'failed');\nconst first = (r) => r.version + ': ' + clip(r.qa.reasons[0], 90);\nlet summary = all.length + ' versions: ' + passed.length + ' passed, ' + failed.length + ' failed';\nif (failed.length) summary += ' (' + failed.slice(0, 5).map(first).join('; ') + (failed.length > 5 ? '; …' : '') + ')';\nif (R.not_made.length) summary += ', ' + R.not_made.length + ' not made';\nconst rows = all.map((v) => {\n  const r = byId[v];\n  if (!r) return '<tr><td>' + esc(v) + '</td><td>not made</td><td>' + esc(notMadeById[v] ? notMadeById[v].reason : '') + '</td><td></td></tr>';\n  return '<tr><td>' + esc(v) + '</td><td>' + (r.status === 'passed' ? 'passed' : '<b>FAILED</b>') + '</td><td>' + (r.qa.reasons.length ? r.qa.reasons.map(esc).join('<br>') : '') + '</td><td>' + esc(r.back || '') + '</td></tr>';\n}).join('');\n// the sheet is served by the \"Sheet link\" webhook of this workflow; the random token in the URL is what protects it\nconst sheet_url = sheet.file ? $execution.resumeFormUrl.match(/^https?:\\/\\/[^\\/]+/)[0] + '/webhook/ad-versions-sheet?run=' + encodeURIComponent(S.run_id) + '&token=' + R.sheet_token : null;\nconst html = '<p><b>' + esc(summary) + '</b></p>'\n  + (sheet_url ? '<p><a href=\"' + sheet_url + '\" target=\"_blank\">Contact sheet, full size</a> (green PASS, red FAIL)</p><p><img src=\"' + sheet_url + '\" width=\"900\" alt=\"contact sheet\"></p>'\n    : '<p>Contact sheet: not made (' + esc(sheet.error) + ')</p>')\n  + '<p>Tick the versions to put in the package (the ones that passed are ticked). To reject a version, leave it unticked and say why in the notes box, one note per line: <code>H2_6S_1X1: voice clipped</code>. '\n  + '<b>A version that failed QA can still go in:</b> tick it and write <code>VERSION: why</code> in the notes box; without that note it is rejected. Other lines in the box are a general note.</p>'\n  + '<table><thead><tr><th>Version</th><th>QA</th><th>Reasons</th><th>Back-translation</th></tr></thead><tbody>' + rows + '</tbody></table>';\nreturn [{ json: { summary, sheet, sheet_url, sheet_token: R.sheet_token, all, passed: passed.map((r) => r.version), default_checked: passed.map((r) => r.version).join(','), html,\n  form_url: $execution.resumeFormUrl, waiting_since: new Date().toISOString(),\n  results: R.results, not_made: R.not_made, llm_usd_12b: R.results.reduce((a, r) => a + (r.llm_usd || 0), 0) } }];\n"
    }
   },
   {
@@ -1806,6 +1821,42 @@
          },
          {
           "option": "H2_30S_16X9"
+         },
+         {
+          "option": "H1_15S_9X16_DE"
+         },
+         {
+          "option": "H1_15S_1X1_DE"
+         },
+         {
+          "option": "H2_15S_9X16_DE"
+         },
+         {
+          "option": "H2_15S_1X1_DE"
+         },
+         {
+          "option": "H1_15S_9X16_JA"
+         },
+         {
+          "option": "H1_15S_1X1_JA"
+         },
+         {
+          "option": "H2_15S_9X16_JA"
+         },
+         {
+          "option": "H2_15S_1X1_JA"
+         },
+         {
+          "option": "H1_15S_9X16_ES"
+         },
+         {
+          "option": "H1_15S_1X1_ES"
+         },
+         {
+          "option": "H2_15S_9X16_ES"
+         },
+         {
+          "option": "H2_15S_1X1_ES"
          }
         ]
        },
@@ -1838,7 +1889,7 @@
    ],
    "parameters": {
     "mode": "runOnceForAllItems",
-    "jsCode": "// What the reviewer ticked and wrote. No submission time = the wait ran out (expired): nothing is packaged.\nconst r = $input.first().json;\nconst A = $('Approval: build').first().json;\nif (!r.submittedAt) return [{ json: { expired: true, channel: 'form', approver: 'reviewer (form)', approved: [], rejected: [], ignored: [], refused: [], approved_notes: {}, general_note: '', submitted_at: null } }];\nconst sel = r['Approve versions'];\nconst ticked = (Array.isArray(sel) ? sel : (sel ? [sel] : [])).map((x) => String(x).trim());\nconst byId = Object.fromEntries(A.results.map((x) => [x.version, x]));\nconst notes = {}; const general = [];\nfor (const line of String(r['Review notes'] || '').split(/\\r?\\n/)) {\n  const t = line.trim(); if (!t) continue;\n  const m = t.match(/^(H\\d_\\d+S_[A-Z0-9]+)\\s*[:\\-–]\\s*(.+)$/);\n  if (m) notes[m[1]] = (notes[m[1]] ? notes[m[1]] + ' ' : '') + m[2]; else general.push(t);\n}\nconst approved = [], rejected = [], ignored = [], refused = [], approved_notes = {};\nfor (const v of A.all) {\n  const res = byId[v];\n  const made = res && res.file;\n  if (ticked.includes(v) && made) {\n    if (res.status === 'failed' && !notes[v]) {        // approving over a QA failure needs a reason on record\n      refused.push(v);\n      rejected.push({ version: v, note: 'override needs a note: failed QA (' + res.qa.reasons.join('; ') + '); tick it again and write \"' + v + ': why\" in the notes box' });\n      continue;\n    }\n    approved.push(v); approved_notes[v] = notes[v] || ''; continue;\n  }\n  if (ticked.includes(v) && !made) ignored.push(v);\n  const nm = A.not_made.find((n) => n.version === v);\n  const why = nm ? 'not made: ' + nm.reason : (!res ? 'not made' : res.status === 'failed' ? 'failed QA: ' + res.qa.reasons.join('; ') : 'not approved by the reviewer');\n  rejected.push({ version: v, note: notes[v] ? notes[v] + ' (' + why + ')' : why });\n}\nreturn [{ json: { expired: false, channel: 'form', approver: 'reviewer (form)', approved, rejected, ignored, refused, approved_notes, general_note: general.join(' '), submitted_at: r.submittedAt } }];\n"
+    "jsCode": "// What the reviewer ticked and wrote. No submission time = the wait ran out (expired): nothing is packaged.\nconst r = $input.first().json;\nconst A = $('Approval: build').first().json;\nif (!r.submittedAt) return [{ json: { expired: true, channel: 'form', approver: 'reviewer (form)', approved: [], rejected: [], ignored: [], refused: [], approved_notes: {}, general_note: '', submitted_at: null } }];\nconst sel = r['Approve versions'];\nconst ticked = (Array.isArray(sel) ? sel : (sel ? [sel] : [])).map((x) => String(x).trim());\nconst byId = Object.fromEntries(A.results.map((x) => [x.version, x]));\nconst notes = {}; const general = [];\nfor (const line of String(r['Review notes'] || '').split(/\\r?\\n/)) {\n  const t = line.trim(); if (!t) continue;\n  const m = t.match(/^(H\\d_\\d+S_[A-Z0-9]+(?:_[A-Z]{2})?)\\s*[:\\-–]\\s*(.+)$/);\n  if (m) notes[m[1]] = (notes[m[1]] ? notes[m[1]] + ' ' : '') + m[2]; else general.push(t);\n}\nconst approved = [], rejected = [], ignored = [], refused = [], approved_notes = {};\nfor (const v of A.all) {\n  const res = byId[v];\n  const made = res && res.file;\n  if (ticked.includes(v) && made) {\n    if (res.status === 'failed' && !notes[v]) {        // approving over a QA failure needs a reason on record\n      refused.push(v);\n      rejected.push({ version: v, note: 'override needs a note: failed QA (' + res.qa.reasons.join('; ') + '); tick it again and write \"' + v + ': why\" in the notes box' });\n      continue;\n    }\n    approved.push(v); approved_notes[v] = notes[v] || ''; continue;\n  }\n  if (ticked.includes(v) && !made) ignored.push(v);\n  const nm = A.not_made.find((n) => n.version === v);\n  const why = nm ? 'not made: ' + nm.reason : (!res ? 'not made' : res.status === 'failed' ? 'failed QA: ' + res.qa.reasons.join('; ') : 'not approved by the reviewer');\n  rejected.push({ version: v, note: notes[v] ? notes[v] + ' (' + why + ')' : why });\n}\nreturn [{ json: { expired: false, channel: 'form', approver: 'reviewer (form)', approved, rejected, ignored, refused, approved_notes, general_note: general.join(' '), submitted_at: r.submittedAt } }];\n"
    }
   },
   {
@@ -1852,7 +1903,7 @@
    ],
    "parameters": {
     "mode": "runOnceForAllItems",
-    "jsCode": "// POST /package body per docs/api.md. Costs: the GPU is the live b-roll's pod minutes at the pod's rate (0 for stand-in b-roll, or when the toolkit gave no rate); voice is not costed yet (0); upload only for a live b-roll run (R2 env needed).\nconst P = $input.first().json;\nif (P.expired) return [{ json: { ...P, any: false } }];\nconst A = $('Approval: build').first().json;\nconst S = $('Run: state for 12b').first().json;\nconst byId = Object.fromEntries(A.results.map((x) => [x.version, x]));\nconst hookOf = (id) => (S.hooks || []).find((h) => h.id === id);\nconst approved = P.approved.map((v) => {\n  const r = byId[v];\n  const hook = hookOf(r.hook);\n  return { version: v, file: r.file, hook_text: (hook && hook.lines && hook.lines['6']) || r.line, script: r.line, length_s: r.length_s, fmt: r.fmt,\n    synthetic_media: true, qa: r.qa, note: P.approved_notes[v] || '', v: 1, approver: P.approver || 'reviewer (form)', approved_at: P.submitted_at };\n});\nconst campaign = String(S.brief.product || '').trim().slice(0, 60) || 'Campaign';\nconst bl = S.broll || {};\nconst gpuMin = Number(bl.gpu_minutes) > 0 ? Number(bl.gpu_minutes) : 0, gpuRate = Number(bl.gpu_rate_usd_h) > 0 ? Number(bl.gpu_rate_usd_h) : 0;\nconst noBroll = /^no pod/.test(String(bl.status || ''));       // the live pod never got ready: the run went on with no b-roll\nconst mode = ((S.voice_mode === 'real' ? 'real' : 'stand-in') + ' voice, ' + (noBroll ? 'no b-roll (' + bl.status + ')' : (S.broll_mode === 'live' ? 'live' : 'stand-in') + ' b-roll') + '; ' + (gpuRate > 0 ? 'GPU costed from the pod rate (an estimate), voice not costed yet' : 'GPU and voice not costed yet')).slice(0, 200);\nconst run = {\n  brand: String(S.rulebook.brand || S.brief.brand).slice(0, 40), campaign,\n  started_at: $('Brief form').first().json.submittedAt, review_ready_at: A.waiting_since, finished_at: new Date().toISOString(),\n  disclaimer: S.disclaimer, mode,\n  gpu_minutes: gpuMin, gpu_rate_usd_h: gpuRate, voice_usd: 0,\n  llm_usd: Math.round((S.llm_usd + A.llm_usd_12b) * 1e6) / 1e6,\n};\nif (P.general_note) run.review_note = P.general_note;\nif (S.brief.landing_url) run.link = S.brief.landing_url;\nif (S.brief.cta) run.cta = S.brief.cta;\nconst upload = S.broll_mode === 'live';                  // a stand-in run has no R2 environment to upload to; a live one needs it, or /package says so\nreturn [{ json: { ...P, any: approved.length > 0, body: { run_id: S.run_id, run, approved, rejected: P.rejected, upload } } }];\n"
+    "jsCode": "// POST /package body per docs/api.md. Costs: the GPU is the live b-roll's pod minutes at the pod's rate (0 for stand-in b-roll, or when the toolkit gave no rate); voice is not costed yet (0); upload only for a live b-roll run (R2 env needed).\nconst P = $input.first().json;\nif (P.expired) return [{ json: { ...P, any: false } }];\nconst A = $('Approval: build').first().json;\nconst S = $('Run: state for 12b').first().json;\nconst byId = Object.fromEntries(A.results.map((x) => [x.version, x]));\nconst hookOf = (id) => (S.hooks || []).find((h) => h.id === id);\nconst approved = P.approved.map((v) => {\n  const r = byId[v];\n  const hook = hookOf(r.hook);\n  const own = r.lang && r.lang !== 'EN';       // a market version's hook text is its own line, not the English 6 s line\n  return { version: v, file: r.file, hook_text: own ? r.line : ((hook && hook.lines && hook.lines['6']) || r.line), back_translation: r.back || '', script: r.line, length_s: r.length_s, fmt: r.fmt,\n    synthetic_media: true, qa: r.qa, note: P.approved_notes[v] || '', v: 1, approver: P.approver || 'reviewer (form)', approved_at: P.submitted_at };\n});\nconst campaign = String(S.brief.product || '').trim().slice(0, 60) || 'Campaign';\nconst bl = S.broll || {};\nconst gpuMin = Number(bl.gpu_minutes) > 0 ? Number(bl.gpu_minutes) : 0, gpuRate = Number(bl.gpu_rate_usd_h) > 0 ? Number(bl.gpu_rate_usd_h) : 0;\nconst noBroll = /^no pod/.test(String(bl.status || ''));       // the live pod never got ready: the run went on with no b-roll\nconst mode = ((S.voice_mode === 'real' ? 'real' : 'stand-in') + ' voice, ' + (noBroll ? 'no b-roll (' + bl.status + ')' : (S.broll_mode === 'live' ? 'live' : 'stand-in') + ' b-roll') + '; ' + (gpuRate > 0 ? 'GPU costed from the pod rate (an estimate), voice not costed yet' : 'GPU and voice not costed yet')).slice(0, 200);\nconst run = {\n  brand: String(S.rulebook.brand || S.brief.brand).slice(0, 40), campaign,\n  started_at: $('Brief form').first().json.submittedAt, review_ready_at: A.waiting_since, finished_at: new Date().toISOString(),\n  disclaimer: S.disclaimer, mode,\n  gpu_minutes: gpuMin, gpu_rate_usd_h: gpuRate, voice_usd: 0,\n  llm_usd: Math.round((S.llm_usd + A.llm_usd_12b) * 1e6) / 1e6,\n};\nif (P.general_note) run.review_note = P.general_note;\nif (S.brief.landing_url) run.link = S.brief.landing_url;\nif (S.brief.cta) run.cta = S.brief.cta;\nconst upload = S.broll_mode === 'live';                  // a stand-in run has no R2 environment to upload to; a live one needs it, or /package says so\nreturn [{ json: { ...P, any: approved.length > 0, body: { run_id: S.run_id, run, approved, rejected: P.rejected, upload } } }];\n"
    }
   },
   {
@@ -3679,6 +3730,342 @@
    "parameters": {
     "mode": "runOnceForAllItems",
     "jsCode": "const A = $('Markets: apply').first().json;\nconst hits = $input.first().json.hits || [];\nconst lines = JSON.parse(JSON.stringify(A.market_lines));\nconst notes = [...A.market_notes];\nA.rewritten.forEach((id, i) => {\n  if (!hits[i] || !hits[i].length) return;\n  const [lang, h] = id.split(':');\n  delete lines[lang][h];\n  notes.push(lang + ' ' + h + ' dropped: the rewrite still has ' + hits[i].join(', '));\n});\nconst { body, lint_body, judge, rewritten, market_ids, ...rest } = A;\nreturn [{ json: { ...rest, market_lines: lines, market_notes: notes } }];\n"
+   }
+  },
+  {
+   "id": "00000205-0000-4000-8000-000000000000",
+   "name": "Markets: done",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    2300,
+    860
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "00000206-0000-4000-8000-000000000000",
+   "name": "Markets: get matrix",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2530,
+    860
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "http://media:8000/markets",
+    "options": {
+     "timeout": 60000
+    }
+   }
+  },
+  {
+   "id": "00000207-0000-4000-8000-000000000000",
+   "name": "Fit: list",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2760,
+    860
+   ],
+   "parameters": {
+    "jsCode": "const S = $('Markets: done').first().json;\nconst M = $('Markets: get matrix').first().json;\nconst LANG = { 'en-AU': 'EN', 'de-DE': 'DE', 'ja-JP': 'JA', 'es-ES': 'ES' };\nconst out = [];\nfor (const mk of S.markets || ['en-AU']) {\n  const lang = LANG[mk];\n  if (!lang || !M[lang]) continue;\n  for (const h of ['H1', 'H2']) for (const l of M[lang].lengths) {\n    const line = lang === 'EN' ? (((S.hooks || []).find((x) => x.id === h) || {}).lines || {})[String(l)]\n      : (((S.market_lines || {})[lang] || {})[h] || {}).line;\n    if (!line) continue;\n    const version = h + '_' + l + 'S_9X16' + (lang === 'EN' ? '' : '_' + lang);\n    out.push({ json: { lang, hook: h, length_s: l, line, body: { run_id: S.run_id, version, vo_text: line, voice: S.voice_mode === 'real' ? 'runpod' : 'stub' } } });\n  }\n}\nif (!out.length) throw new Error('fit: no line to check');\nreturn out;\n"
+   }
+  },
+  {
+   "id": "00000208-0000-4000-8000-000000000000",
+   "name": "Fit: loop",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    2990,
+    860
+   ],
+   "parameters": {
+    "batchSize": 1,
+    "options": {}
+   }
+  },
+  {
+   "id": "00000209-0000-4000-8000-000000000000",
+   "name": "Fit: POST /fit",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3220,
+    980
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://media:8000/fit",
+    "options": {
+     "timeout": 900000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true,
+       "responseFormat": "json"
+      }
+     }
+    },
+    "sendBody": true,
+    "contentType": "json",
+    "specifyBody": "json",
+    "jsonBody": "={{ $json.body }}"
+   }
+  },
+  {
+   "id": "00000210-0000-4000-8000-000000000000",
+   "name": "Fit: result",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3450,
+    980
+   ],
+   "parameters": {
+    "jsCode": "const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\nconst httpFail = (r) => {\n  if (r.error) return clip(typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)), 300);\n  const b = r.body;\n  if (b && typeof b === 'object') {\n    if (typeof b.error === 'string') return clip(b.error, 300);\n    if (typeof b.detail === 'string') return clip(b.detail, 300);\n    if (Array.isArray(b.detail)) return clip(b.detail.map((d) => (d.loc ? d.loc.join('.') + ': ' : '') + (d.msg || '')).join('; '), 300);\n  }\n  return 'HTTP ' + r.statusCode;\n};\nconst httpOk = (r) => !r.error && r.statusCode >= 200 && r.statusCode < 300 && r.body && typeof r.body === 'object';\n// POST /fit answered (or did not): an error is a verdict of its own and counts as too long, never a stop.\nconst it = $('Fit: loop').item.json;\nconst r = $input.item.json;\nreturn { json: { ...it, fit: httpOk(r) ? r.body : { verdict: 'error', error: httpFail(r) } } };\n"
+   }
+  },
+  {
+   "id": "00000211-0000-4000-8000-000000000000",
+   "name": "Fit: collect",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3220,
+    740
+   ],
+   "parameters": {
+    "jsCode": "const versionsOf = (M, lang, h, l) => ((M[lang] || {}).formats || ['9X16']).map((f) => h + '_' + l + 'S_' + f + (lang === 'EN' ? '' : '_' + lang));\nconst dropLine = (hooks, ml, lang, h, l) => {\n  if (lang === 'EN') { const hk = hooks.find((x) => x.id === h); if (hk && hk.lines) delete hk.lines[String(l)]; }\n  else if (ml[lang]) delete ml[lang][h];\n};\nconst ratioText = (r) => String(Math.round(Number(r) * 100) / 100);\n// Every line is back from /fit: the verdict goes to all the format ids of its line; a read-back miss drops the line, a long (or failed) check goes to the shorten pass.\nconst S = $('Markets: done').first().json;\nconst M = $('Markets: get matrix').first().json;\nconst items = $input.all().map((i) => i.json);\nconst hooks = JSON.parse(JSON.stringify(S.hooks || [])), ml = JSON.parse(JSON.stringify(S.market_lines || {}));\nconst fit = {}, long = [], dropped = [...(S.dropped_lines || [])];\nfor (const it of items) {\n  const f = it.fit || {};\n  const entry = { verdict: f.verdict, ratio: f.ratio == null ? null : f.ratio };\n  if (f.readback) entry.readback = f.readback;\n  if (f.error) entry.error = f.error;\n  for (const v of versionsOf(M, it.lang, it.hook, it.length_s)) fit[v] = entry;\n  if (f.readback === 'miss') {\n    dropLine(hooks, ml, it.lang, it.hook, it.length_s);\n    dropped.push({ lang: it.lang, hook: it.hook, length_s: it.length_s, reason: 'voice-over read-back failed after one retake' });\n    continue;\n  }\n  if (f.verdict === 'long' || f.verdict === 'error') long.push({ lang: it.lang, hook: it.hook, length_s: it.length_s, line: it.line, ratio: f.ratio == null ? null : f.ratio, error: f.error || null });\n}\nconst { body, ...rest } = S;\nreturn [{ json: { ...rest, hooks, market_lines: ml, fit, dropped_lines: dropped, ...(long.length ? { fit_long: long } : {}) } }];\n"
+   }
+  },
+  {
+   "id": "00000212-0000-4000-8000-000000000000",
+   "name": "Fit: any long?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    3450,
+    740
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ ($json.fit_long || []).length > 0 }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "00000213-0000-4000-8000-000000000000",
+   "name": "Fit: shorten prompt",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3680,
+    740
+   ],
+   "parameters": {
+    "jsCode": "const MODEL = 'google/gemini-4-argon';\nconst S = $input.first().json;\nconst NAME = { EN: 'English (Australia)', DE: 'German (Germany)', JA: 'Japanese (Japan)', ES: 'Spanish (Spain)' };\nconst rb = S.rulebook;\nconst longs = S.fit_long;\nconst id = (x) => x.lang + ':' + x.hook + ':' + x.length_s;\n// shorter by about (1 - 1/ratio) plus 10 %; a check that failed has no ratio: a quarter\nconst cut = (x) => (x.ratio > 1 ? Math.min(60, Math.round((1 - 1 / x.ratio + 0.1) * 100)) : 25);\nconst user = [\n  'These voice-over lines for a fictional ' + rb.category + ' brand are too long to be spoken in their slot. Rewrite each one shorter, in the same language, same meaning, same tone (' + rb.tone + ').',\n  'Describe the service only as: ' + rb.claims.map((c) => '\"' + c + '\"').join('; ') + '.',\n  'Never name a medicine, a medicine class or its slang, never promise a result, no numbers, no before/after, no first-person testimonial, no brackets.',\n  'For every line also give \"back\": a literal English translation of what you wrote (for English, repeat the line).',\n  'Lines (id, language, how much shorter, text):', ...longs.map((x) => id(x) + ' (' + NAME[x.lang] + ', about ' + cut(x) + ' % shorter): ' + x.line),\n].join('\\n');\nconst pair = { type: 'object', additionalProperties: false, required: ['line', 'back'], properties: { line: { type: 'string' }, back: { type: 'string' } } };\nconst schema = { type: 'object', additionalProperties: false, required: longs.map(id), properties: Object.fromEntries(longs.map((x) => [id(x), pair])) };\nconst body = { model: MODEL, messages: [{ role: 'system', content: 'Return only the JSON object asked for.' }, { role: 'user', content: user }],\n  response_format: { type: 'json_schema', json_schema: { name: 'shorter_lines', strict: true, schema } } };\nconst { body: _b, ...rest } = S;\nreturn [{ json: { ...rest, body } }];\n"
+   }
+  },
+  {
+   "id": "00000214-0000-4000-8000-000000000000",
+   "name": "Fit: shorten (LLM)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 3000,
+   "position": [
+    3910,
+    740
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://inference-api.nousresearch.com/v1/chat/completions",
+    "options": {
+     "timeout": 180000
+    },
+    "sendBody": true,
+    "contentType": "json",
+    "specifyBody": "json",
+    "jsonBody": "={{ $json.body }}",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "openAiApi"
+   },
+   "credentials": {
+    "openAiApi": {
+     "name": "Nous"
+    }
+   }
+  },
+  {
+   "id": "00000215-0000-4000-8000-000000000000",
+   "name": "Fit: shorten apply",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4140,
+    740
+   ],
+   "parameters": {
+    "jsCode": "const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\nconst httpFail = (r) => {\n  if (r.error) return clip(typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)), 300);\n  const b = r.body;\n  if (b && typeof b === 'object') {\n    if (typeof b.error === 'string') return clip(b.error, 300);\n    if (typeof b.detail === 'string') return clip(b.detail, 300);\n    if (Array.isArray(b.detail)) return clip(b.detail.map((d) => (d.loc ? d.loc.join('.') + ': ' : '') + (d.msg || '')).join('; '), 300);\n  }\n  return 'HTTP ' + r.statusCode;\n};\nconst httpOk = (r) => !r.error && r.statusCode >= 200 && r.statusCode < 300 && r.body && typeof r.body === 'object';\nconst llmText = (r) => { const c = r && r.choices && r.choices[0] && r.choices[0].message ? r.choices[0].message.content : ''; return Array.isArray(c) ? c.map((p) => (p && p.text) || '').join('') : String(c == null ? '' : c); };\nconst parseJson = (s) => JSON.parse(String(s).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```\\s*$/, ''));\nconst versionsOf = (M, lang, h, l) => ((M[lang] || {}).formats || ['9X16']).map((f) => h + '_' + l + 'S_' + f + (lang === 'EN' ? '' : '_' + lang));\nconst dropLine = (hooks, ml, lang, h, l) => {\n  if (lang === 'EN') { const hk = hooks.find((x) => x.id === h); if (hk && hk.lines) delete hk.lines[String(l)]; }\n  else if (ml[lang]) delete ml[lang][h];\n};\nconst ratioText = (r) => String(Math.round(Number(r) * 100) / 100);\n// The shorter lines go into the hooks (English) or market_lines; a line the model did not shorten is dropped. The back-translation follows the new line.\nconst P = $('Fit: shorten prompt').first().json;\nconst ans = $input.first().json;\nlet j;\ntry { j = parseJson(llmText(ans)); } catch (e) { throw new Error('fit: the model did not return JSON (' + e.message + ')'); }\nif (!j || typeof j !== 'object') throw new Error('fit: the model did not return a JSON object');\nconst hooks = JSON.parse(JSON.stringify(P.hooks || [])), ml = JSON.parse(JSON.stringify(P.market_lines || {}));\nconst dropped = [...(P.dropped_lines || [])];\nconst rewrites = [];\nfor (const x of P.fit_long) {\n  const v = j[x.lang + ':' + x.hook + ':' + x.length_s];\n  const line = v && typeof v.line === 'string' ? v.line.trim() : '';\n  if (!line || line === x.line || line.length >= x.line.length) {\n    dropLine(hooks, ml, x.lang, x.hook, x.length_s);\n    dropped.push({ lang: x.lang, hook: x.hook, length_s: x.length_s, reason: x.ratio == null ? 'voice-over length check failed (' + x.error + ') and no shorter rewrite' : 'voice-over ' + ratioText(x.ratio) + 'x its slot and no shorter rewrite' });\n    continue;\n  }\n  if (x.lang === 'EN') hooks.find((h) => h.id === x.hook).lines[String(x.length_s)] = line;\n  else ml[x.lang][x.hook] = { ...ml[x.lang][x.hook], line, back: String(v.back || '').trim() || ml[x.lang][x.hook].back };\n  rewrites.push({ lang: x.lang, hook: x.hook, length_s: x.length_s, line });\n}\nconst { body, fit_long, ...rest } = P;\nreturn [{ json: { ...rest, hooks, market_lines: ml, dropped_lines: dropped, rewrites, llm_usd: (P.llm_usd || 0) + Number((ans.usage && ans.usage.cost) || 0),\n  lint_body: { texts: rewrites.map((r) => r.line), langs: rewrites.map((r) => r.lang), voice: rewrites.map(() => true) } } }];\n"
+   }
+  },
+  {
+   "id": "00000216-0000-4000-8000-000000000000",
+   "name": "Fit: lint",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    4370,
+    740
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://media:8000/lint",
+    "options": {
+     "timeout": 300000
+    },
+    "sendBody": true,
+    "contentType": "json",
+    "specifyBody": "json",
+    "jsonBody": "={{ $json.lint_body }}"
+   }
+  },
+  {
+   "id": "00000217-0000-4000-8000-000000000000",
+   "name": "Fit: recheck list",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4600,
+    740
+   ],
+   "parameters": {
+    "jsCode": "// The rewrites that are clean go to /fit again; one that hits the word list is dropped. One item always leaves, so the second loop never starts empty.\nconst A = $('Fit: shorten apply').first().json;\nconst hits = $input.first().json.hits || [];\nconst hooks = JSON.parse(JSON.stringify(A.hooks || [])), ml = JSON.parse(JSON.stringify(A.market_lines || {}));\nconst dropped = [...(A.dropped_lines || [])];\nconst items = [];\nA.rewrites.forEach((r, i) => {\n  if ((hits[i] || []).length) {\n    if (r.lang === 'EN') delete hooks.find((h) => h.id === r.hook).lines[String(r.length_s)]; else delete ml[r.lang][r.hook];\n    dropped.push({ lang: r.lang, hook: r.hook, length_s: r.length_s, reason: 'the shorter rewrite hits the word list (' + hits[i].join(', ') + ')' });\n    return;\n  }\n  const version = r.hook + '_' + r.length_s + 'S_9X16' + (r.lang === 'EN' ? '' : '_' + r.lang);\n  items.push({ lang: r.lang, hook: r.hook, length_s: r.length_s, line: r.line, body: { run_id: A.run_id, version, vo_text: r.line, voice: A.voice_mode === 'real' ? 'runpod' : 'stub' } });\n});\nconst carry = { hooks, market_lines: ml, dropped_lines: dropped };\nif (!items.length) return [{ json: { empty: true, carry } }];\nreturn items.map((it) => ({ json: { ...it, carry } }));\n"
+   }
+  },
+  {
+   "id": "00000218-0000-4000-8000-000000000000",
+   "name": "Fit: anything to recheck?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    4830,
+    740
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.empty }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "00000219-0000-4000-8000-000000000000",
+   "name": "Fit: loop 2",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    5060,
+    860
+   ],
+   "parameters": {
+    "batchSize": 1,
+    "options": {}
+   }
+  },
+  {
+   "id": "00000220-0000-4000-8000-000000000000",
+   "name": "Fit: POST /fit 2",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    5290,
+    980
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://media:8000/fit",
+    "options": {
+     "timeout": 900000,
+     "response": {
+      "response": {
+       "fullResponse": true,
+       "neverError": true,
+       "responseFormat": "json"
+      }
+     }
+    },
+    "sendBody": true,
+    "contentType": "json",
+    "specifyBody": "json",
+    "jsonBody": "={{ $json.body }}"
+   }
+  },
+  {
+   "id": "00000221-0000-4000-8000-000000000000",
+   "name": "Fit: result 2",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    5520,
+    980
+   ],
+   "parameters": {
+    "jsCode": "const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\nconst httpFail = (r) => {\n  if (r.error) return clip(typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)), 300);\n  const b = r.body;\n  if (b && typeof b === 'object') {\n    if (typeof b.error === 'string') return clip(b.error, 300);\n    if (typeof b.detail === 'string') return clip(b.detail, 300);\n    if (Array.isArray(b.detail)) return clip(b.detail.map((d) => (d.loc ? d.loc.join('.') + ': ' : '') + (d.msg || '')).join('; '), 300);\n  }\n  return 'HTTP ' + r.statusCode;\n};\nconst httpOk = (r) => !r.error && r.statusCode >= 200 && r.statusCode < 300 && r.body && typeof r.body === 'object';\n// POST /fit answered (or did not): an error is a verdict of its own and counts as too long, never a stop.\nconst it = $('Fit: loop 2').item.json;\nconst r = $input.item.json;\nreturn { json: { ...it, fit: httpOk(r) ? r.body : { verdict: 'error', error: httpFail(r) } } };\n"
+   }
+  },
+  {
+   "id": "00000222-0000-4000-8000-000000000000",
+   "name": "Fit: final",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    5750,
+    860
+   ],
+   "parameters": {
+    "jsCode": "const versionsOf = (M, lang, h, l) => ((M[lang] || {}).formats || ['9X16']).map((f) => h + '_' + l + 'S_' + f + (lang === 'EN' ? '' : '_' + lang));\nconst dropLine = (hooks, ml, lang, h, l) => {\n  if (lang === 'EN') { const hk = hooks.find((x) => x.id === h); if (hk && hk.lines) delete hk.lines[String(l)]; }\n  else if (ml[lang]) delete ml[lang][h];\n};\nconst ratioText = (r) => String(Math.round(Number(r) * 100) / 100);\n// After the one shorter rewrite: a line still long (or whose check failed, or whose read-back missed) is dropped and deleted from the hooks / market_lines.\nconst A = $('Fit: shorten apply').first().json;\nconst M = $('Markets: get matrix').first().json;\nconst items = $input.all().map((i) => i.json);\nconst carry = items[0].carry;\nconst hooks = JSON.parse(JSON.stringify(carry.hooks)), ml = JSON.parse(JSON.stringify(carry.market_lines));\nconst dropped = [...carry.dropped_lines];\nconst fit = { ...(A.fit || {}) };\nfor (const it of items) {\n  if (it.empty) continue;\n  const f = it.fit || {};\n  const entry = { verdict: f.verdict, ratio: f.ratio == null ? null : f.ratio };\n  if (f.readback) entry.readback = f.readback;\n  if (f.error) entry.error = f.error;\n  for (const v of versionsOf(M, it.lang, it.hook, it.length_s)) fit[v] = entry;\n  let reason = null;\n  if (f.readback === 'miss') reason = 'voice-over read-back failed after one retake';\n  else if (f.verdict === 'long') reason = 'voice-over ' + ratioText(f.ratio) + 'x its slot after one shorter rewrite';\n  else if (f.verdict === 'error') reason = 'voice-over length check failed after one shorter rewrite (' + f.error + ')';\n  if (!reason) continue;\n  dropLine(hooks, ml, it.lang, it.hook, it.length_s);\n  dropped.push({ lang: it.lang, hook: it.hook, length_s: it.length_s, reason });\n}\nconst { body, lint_body, rewrites, carry: _c, empty, ...rest } = A;\nreturn [{ json: { ...rest, hooks, market_lines: ml, dropped_lines: dropped, fit } }];\n"
    }
   }
  ],
@@ -5527,7 +5914,7 @@
     ],
     [
      {
-      "node": "Look: from the brief?",
+      "node": "Markets: done",
       "type": "main",
       "index": 0
      }
@@ -5612,6 +5999,292 @@
    ]
   },
   "Markets: apply 2": {
+   "main": [
+    [
+     {
+      "node": "M",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "a",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "r",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "k",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "e",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "t",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "s",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": ":",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": " ",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "d",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "o",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "n",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "e",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Markets: done": {
+   "main": [
+    [
+     {
+      "node": "Markets: get matrix",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Markets: get matrix": {
+   "main": [
+    [
+     {
+      "node": "Fit: list",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: list": {
+   "main": [
+    [
+     {
+      "node": "Fit: loop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: loop": {
+   "main": [
+    [
+     {
+      "node": "Fit: collect",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Fit: POST /fit",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: POST /fit": {
+   "main": [
+    [
+     {
+      "node": "Fit: result",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: result": {
+   "main": [
+    [
+     {
+      "node": "Fit: loop",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: collect": {
+   "main": [
+    [
+     {
+      "node": "Fit: any long?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: any long?": {
+   "main": [
+    [
+     {
+      "node": "Fit: shorten prompt",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Look: from the brief?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: shorten prompt": {
+   "main": [
+    [
+     {
+      "node": "Fit: shorten (LLM)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: shorten (LLM)": {
+   "main": [
+    [
+     {
+      "node": "Fit: shorten apply",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: shorten apply": {
+   "main": [
+    [
+     {
+      "node": "Fit: lint",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: lint": {
+   "main": [
+    [
+     {
+      "node": "Fit: recheck list",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: recheck list": {
+   "main": [
+    [
+     {
+      "node": "Fit: anything to recheck?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: anything to recheck?": {
+   "main": [
+    [
+     {
+      "node": "Fit: final",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Fit: loop 2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: loop 2": {
+   "main": [
+    [
+     {
+      "node": "Fit: final",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Fit: POST /fit 2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: POST /fit 2": {
+   "main": [
+    [
+     {
+      "node": "Fit: result 2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: result 2": {
+   "main": [
+    [
+     {
+      "node": "Fit: loop 2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: final": {
    "main": [
     [
      {

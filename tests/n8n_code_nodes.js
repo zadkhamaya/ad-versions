@@ -189,6 +189,17 @@ const FAKE_TOKEN = 'bot' + '123456789:' + 'A'.repeat(35);        // built at run
   const rb4 = (await run(wf, RB, { input: { ...formIn, 'Shot list': PLAIN } }))[0].json;
   ok(rb4.brief.cta === 'Learn More' && rb4.broll_mode === 'stand-in', 'missing CTA/Voice/B-roll fields give the same');
   ok(/needs a shot list/.test(await throws(run(wf, RB, { input: { ...formIn, 'Shot list': '  ' } }))), 'an empty shot list is refused in plain words');
+  // markets: version ids with a language suffix, 30 versions in all
+  const dres = [{ version: 'H1_15S_9X16', file: 'f1', status: 'passed', qa: { passed: true, reasons: [] }, hook: 'H1', line: 'English line', length_s: 15, fmt: '9X16', lang: 'EN', back: '' },
+    { version: 'H1_15S_9X16_DE', file: 'f2', status: 'passed', qa: { passed: true, reasons: [] }, hook: 'H1', line: 'Hallo.', length_s: 15, fmt: '9X16', lang: 'DE', back: 'Hello.' }];
+  const AD = { all: dres.map((r) => r.version), results: dres, not_made: [], llm_usd_12b: 0 };
+  const form = (await run(wf, 'Approval: read the form', { nodes: { 'Approval: build': AD }, input: { submittedAt: 't', 'Approve versions': ['H1_15S_9X16', 'H1_15S_9X16_DE'], 'Review notes': 'H1_15S_9X16_DE: German read well' } }))[0].json;
+  ok(form.approved.join() === 'H1_15S_9X16,H1_15S_9X16_DE' && form.approved_notes.H1_15S_9X16_DE === 'German read well', 'form: a market version id with its note');
+  const opts = wf.nodes.find((n) => n.name === 'Approval: form (wait up to 7 days)').parameters.formFields.values[0].fieldOptions.values.map((o) => o.option);
+  ok(opts.length === 30 && opts.includes('H2_15S_1X1_ES') && opts.includes('H2_30S_16X9'), 'form lists the 30 possible versions: ' + opts.length);
+  const pb = (await run(wf, 'Package: body', { nodes: { 'Approval: build': AD, 'Run: state for 12b': { run_id: '77', hooks: [{ id: 'H1', lines: { 6: 'English six' } }], brief: { product: 'p' }, rulebook: { brand: 'Merra' }, disclaimer: 'd', voice_mode: 'stand-in', broll_mode: 'stand-in', llm_usd: 0, broll: {} }, 'Brief form': { submittedAt: 's' } },
+    input: { expired: false, approved: AD.all, approved_notes: {}, rejected: [], submitted_at: 't', approver: 'reviewer (form)' } }))[0].json.body.approved;
+  ok(pb[0].hook_text === 'English six' && pb[0].back_translation === '' && pb[1].hook_text === 'Hallo.' && pb[1].back_translation === 'Hello.', 'package: English hook text from the 6 s line, market version its own line and back-translation');
   console.log(fails ? 'FAILED ' + fails : 'ALL PASS');
   process.exit(fails ? 1 : 0);
 })();

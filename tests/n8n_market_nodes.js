@@ -5,12 +5,12 @@ const dir = path.join(__dirname, '..', 'n8n');
 const wf = JSON.parse(fs.readFileSync(path.join(dir, 'workflow.json'), 'utf8'));
 const src = (w, name) => w.nodes.find((n) => n.name === name).parameters.jsCode;
 const AF = Object.getPrototypeOf(async function () {}).constructor;
-async function run(w, name, { nodes = {}, input = {}, binary = null, exec = '77' }) {
-  const fn = new AF('$', '$input', '$execution', 'Buffer', src(w, name));
+async function run(w, name, { nodes = {}, input = {}, inputs = null, binary = null, exec = '77', items = {} }) {
+  const fn = new AF('$', '$input', '$execution', 'Buffer', 'require', src(w, name));
   const ctx = { helpers: { getBinaryDataBuffer: async () => Buffer.from(binary.text), prepareBinaryData: async (b, n) => ({ size: b.length, name: n, text: b.toString() }) } };
-  const $ = (n) => { if (!(n in nodes)) throw new Error("Node '" + n + "' hasn't been executed"); return { first: () => ({ json: nodes[n] }), all: () => [{ json: nodes[n] }] }; };
-  const $input = { first: () => ({ json: input, binary: binary ? { data: {} } : undefined }), all: () => [{ json: input }] };
-  return fn.call(ctx, $, $input, { id: exec }, Buffer);
+  const $ = (n) => { if (!(n in nodes)) throw new Error("Node '" + n + "' hasn't been executed"); return { first: () => ({ json: nodes[n] }), all: () => [{ json: nodes[n] }], item: { json: items[n] || nodes[n] } }; };
+  const $input = { first: () => ({ json: input, binary: binary ? { data: {} } : undefined }), all: () => (inputs || [input]).map((j) => ({ json: j })), item: { json: input } };
+  return fn.call(ctx, $, $input, { id: exec }, Buffer, require);
 }
 let fails = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
@@ -80,5 +80,64 @@ const throws = async (p) => { try { await p; return ''; } catch (e) { return e.m
   ok(await mk(null) === 'en-AU', 'no field: English only');
   const sp = (await run(wf, 'Scripts: prompt', { nodes: { 'Reframe: keep': { brief: { key_messages: ['a', 'b', 'c'] }, beats: [{ name: 'S1', role: 'x' }], rulebook: { ...S.rulebook, shots: ['s'] } } } }))[0].json;
   ok(sp.body.messages[0].content.includes('fictional weight health brand'), 'script prompt takes the category from the rulebook');
+
+  // Fit: list — one /fit per distinct (lang, hook, length) line, English included, using a 9X16 version id
+  const M = { EN: { lengths: [6, 15, 30], formats: ['9X16', '1X1', '16X9'] }, DE: { lengths: [15], formats: ['9X16', '1X1'] } };
+  const F = { ...S, markets: ['en-AU', 'de-DE'], voice_mode: 'stub', market_lines: { DE: { H1: { line: 'Hallo.', back: 'Hello.' } } } };
+  let items = await run(wf, 'Fit: list', { nodes: { 'Markets: done': F, 'Markets: get matrix': M } });
+  const vs = items.map((i) => i.json.body.version);
+  ok(vs.includes('H1_6S_9X16') && vs.includes('H1_15S_9X16_DE') && !vs.includes('H2_15S_9X16_DE') && vs.length === 7, 'fit list: 6 English lines + 1 German: ' + vs.join(','));
+  // Render: plan — market versions with their own line and disclaimer
+  const R = { ...F, beats: [], disclaimer: 'EN disc', source: 'runs/r1/source.mp4', slots: {},
+    rulebook: { ...S.rulebook, brand: 'Testbrand', markets: { DE: { disclaimer: 'DE disc' } } },
+    fit: { 'H1_15S_9X16_DE': { verdict: 'fits' } } };
+  items = await run(wf, 'Render: plan', { nodes: { 'Markets: get matrix': M }, input: R });
+  const de = items.map((i) => i.json).filter((j) => j.version.endsWith('_DE'));
+  ok(de.length === 2 && de[0].body.vo_text === 'Hallo.' && de[0].body.disclaimer === 'DE disc', 'DE versions: own line and disclaimer');
+  ok(items.length === 20, '18 English + 2 German: ' + items.length);
+  ok(de[0].back === 'Hello.' && de[0].lang === 'DE' && items[0].json.body.music === 'brand/music.m4a', 'plan item carries back-translation, lang; default brand folder');
+  items = await run(wf, 'Render: plan', { nodes: { 'Markets: get matrix': M }, input: { ...R, markets: ['en-AU'], brand_dir: 'brands/weight' } });
+  ok(items.length === 18 && items[0].json.body.music === 'brands/weight/music.m4a' && items[0].json.body.logo === 'brands/weight/logo.png', 'English only: 18, brand folder from the run');
+  // Fit: collect — verdicts keyed by every format's version id; long and error go to the shorten pass; a read-back miss is dropped at once
+  const fitItem = (lang, hook, l, fit) => ({ lang, hook, length_s: l, line: 'line ' + lang + hook + l, body: { version: hook + '_' + l + 'S_9X16' + (lang === 'EN' ? '' : '_' + lang) }, fit });
+  const FS = { ...F, hooks: [{ id: 'H1', lines: { 6: 'a', 15: 'b', 30: 'c' } }, { id: 'H2', lines: { 6: 'a2', 15: 'b2', 30: 'c2' } }],
+    market_lines: { DE: { H1: { line: 'Hallo.', back: 'Hello.' }, H2: { line: 'Tschüss.', back: 'Bye.' } } } };
+  const coll = (await run(wf, 'Fit: collect', { nodes: { 'Markets: done': FS, 'Markets: get matrix': M }, inputs: [
+    fitItem('EN', 'H1', 6, { verdict: 'long', ratio: 1.4 }),
+    fitItem('EN', 'H1', 15, { verdict: 'fits', ratio: 0.9, readback: 'ok' }),
+    fitItem('EN', 'H2', 6, { verdict: 'error', error: 'HTTP 500' }),
+    fitItem('EN', 'H2', 15, { verdict: 'tempo', ratio: 1.05 }),
+    fitItem('DE', 'H1', 15, { verdict: 'fits', ratio: 0.8, readback: 'miss' }),
+    fitItem('DE', 'H2', 15, { verdict: 'fits', ratio: 0.8, readback: 'retake' })] }))[0].json;
+  ok(coll.fit.H1_15S_1X1.verdict === 'fits' && coll.fit.H1_15S_16X9.ratio === 0.9 && coll.fit.H1_6S_1X1.verdict === 'long', 'fit copied to the other formats of the line');
+  ok(coll.fit_long.map((x) => x.lang + x.hook + x.length_s).join() === 'ENH16,ENH26', 'long and error verdicts go to the shorten pass: ' + JSON.stringify(coll.fit_long.map((x) => x.hook + x.length_s)));
+  ok(coll.dropped_lines.length === 1 && coll.dropped_lines[0].lang === 'DE' && coll.dropped_lines[0].hook === 'H1' && coll.dropped_lines[0].reason === 'voice-over read-back failed after one retake', 'read-back miss: dropped with its reason');
+  ok(!coll.market_lines.DE.H1 && coll.market_lines.DE.H2 && coll.fit.H2_15S_9X16_DE.readback === 'retake', 'a miss leaves no line to render; a retake that read back is kept');
+  const coll2 = (await run(wf, 'Fit: collect', { nodes: { 'Markets: done': FS, 'Markets: get matrix': M }, inputs: [fitItem('EN', 'H1', 6, { verdict: 'tempo', ratio: 1.05 }), fitItem('EN', 'H1', 15, { verdict: 'fits' })] }))[0].json;
+  ok(!('fit_long' in coll2) && coll2.dropped_lines.length === 0, 'nothing long: no scratch list');
+  const anyLong = new Function('$json', 'return (' + wf.nodes.find((n) => n.name === 'Fit: any long?').parameters.conditions.conditions[0].leftValue.replace(/^=\{\{/, '').replace(/\}\}$/, '') + ');');
+  ok(anyLong(coll) === true && anyLong(coll2) === false, 'Fit: any long? reads the list');
+  // Fit: shorten prompt / apply / recheck / final
+  const SP = (await run(wf, 'Fit: shorten prompt', { input: coll }))[0].json;
+  const sch = SP.body.response_format.json_schema.schema;
+  ok(Object.keys(sch.properties).join() === 'EN:H1:6,EN:H2:6' && SP.body.messages[1].content.includes('line ENH16'), 'shorten schema keyed LANG:H:L, line in the prompt');
+  const sa = (await run(wf, 'Fit: shorten apply', { nodes: { 'Fit: shorten prompt': SP }, input: { choices: [{ message: { content: JSON.stringify({ 'EN:H1:6': { line: 'short a', back: '' }, 'EN:H2:6': { line: 'line ENH26', back: '' } }) } }], usage: { cost: 0.002 } } }))[0].json;
+  ok(sa.hooks[0].lines['6'] === 'short a' && sa.lint_body.texts.join() === 'short a' && sa.lint_body.langs.join() === 'EN', 'shorter line applied and sent to lint');
+  ok(sa.dropped_lines.some((d) => d.hook === 'H2' && d.length_s === 6) && !sa.hooks[1].lines['6'], 'a line the model did not shorten is dropped');
+  const rc = await run(wf, 'Fit: recheck list', { nodes: { 'Fit: shorten apply': sa }, input: { hits: [[]] } });
+  ok(rc.length === 1 && rc[0].json.body.version === 'H1_6S_9X16' && rc[0].json.carry.hooks[0].lines['6'] === 'short a', 'clean rewrite goes to /fit again');
+  const rh = await run(wf, 'Fit: recheck list', { nodes: { 'Fit: shorten apply': sa }, input: { hits: [['bad']] } });
+  ok(rh.length === 1 && rh[0].json.empty === true && rh[0].json.carry.dropped_lines.some((d) => d.hook === 'H1' && /bad/.test(d.reason)) && !rh[0].json.carry.hooks[0].lines['6'], 'a rewrite that hits the word list is dropped; one marker item keeps the flow alive');
+  const fin = (await run(wf, 'Fit: final', { nodes: { 'Fit: shorten apply': sa, 'Markets: get matrix': M }, inputs: [{ ...rc[0].json, fit: { verdict: 'long', ratio: 1.2 } }] }))[0].json;
+  ok(fin.dropped_lines.some((d) => d.hook === 'H1' && d.reason === 'voice-over 1.2x its slot after one shorter rewrite') && !fin.hooks[0].lines['6'] && !('carry' in fin) && !('lint_body' in fin) && !('fit_long' in fin), 'still long after the rewrite: dropped, scratch removed');
+  const fin2 = (await run(wf, 'Fit: final', { nodes: { 'Fit: shorten apply': sa, 'Markets: get matrix': M }, inputs: [{ ...rc[0].json, fit: { verdict: 'fits', ratio: 0.9, readback: 'ok' } }] }))[0].json;
+  ok(fin2.hooks[0].lines['6'] === 'short a' && fin2.fit.H1_6S_1X1.verdict === 'fits' && fin2.fit.H1_6S_16X9.ratio === 0.9, 'a fit after the rewrite is kept and recorded');
+  const fin3 = (await run(wf, 'Fit: final', { nodes: { 'Fit: shorten apply': sa, 'Markets: get matrix': M }, inputs: [{ ...rh[0].json }] }))[0].json;
+  ok(fin3.dropped_lines.length === sa.dropped_lines.length + 1 && !('empty' in fin3), 'empty recheck: final passes the state on');
+  // Brand folder field
+  const bf = wf.nodes.find((n) => n.name === 'Brief form').parameters.formFields.values.find((f) => f.fieldLabel === 'Brand folder');
+  ok(bf.fieldType === 'dropdown' && bf.fieldOptions.values.map((o) => o.option).join() === 'brand,brands/weight' && !bf.requiredField, 'Brand folder dropdown');
+  const bd = async (v) => (await run(wf, 'Run: ids and brief', { input: { Brand: 'M', Product: 'p', Offer: 'o', 'Key message 1': 'a', 'Key message 2': 'b', 'Key message 3': 'c', 'Shot list': 'S1', 'Source clip link': 'https://example.com/a.mp4', ...(v ? { 'Brand folder': v } : {}) } }))[0].json.brand_dir;
+  ok(await bd() === 'brand' && await bd('brands/weight') === 'brands/weight' && await bd('../x') === 'brand', 'brand_dir: default brand, weight, anything else falls back');
   process.exit(fails ? 1 : 0);
 })();

@@ -4,7 +4,7 @@ Two exported workflows, credentials stripped (names kept):
 
 | File | Workflow | What it does |
 |---|---|---|
-| `workflow.json` | **ad-versions** | brief form → source clip → beats → scripts → compliance → look line → b-roll (dry run) → render the 18 versions → QA → contact sheet → approval on Telegram (or the form) → package → done message. |
+| `workflow.json` | **ad-versions** | brief form → source clip → beats → scripts → compliance → look line → b-roll (dry run) → render the versions (18, up to 30 with markets) → QA → contact sheet → approval on Telegram (or the form) → package → done message. |
 | `errors.json` | **ad-versions errors** | the error workflow of the one above: on any failure it writes `runs/<id>/error.json` (node, message, time), then sends a Telegram message (run id, failing node, message cut to 300 characters) and writes `error.json` again with `telegram` (`sent`, `failed: <reason>` or `skipped: no chat id`), then stops; a failure in the trigger itself has no execution id, so its folder is `trigger-<timestamp>`. A failure in the live b-roll branch also deletes the GPU pod this run deployed, in a branch of its own that runs first (see "Live b-roll"). |
 
 Built and tested on n8n **2.46.6** (the tag pinned in `docker/.env`).
@@ -18,7 +18,9 @@ Every node is named for its job; the run is the execution id (`run_id`), and eve
    file over 90 MB; used instead of the upload when both are given), Shot list, Look (optional), Landing URL
    (optional, https; goes to `Link` in manifest.csv), Call to action (default `Learn More`, our guess at Meta's button text),
    **Voice** and **B-roll** (stand-in or real, below), **Markets** (checkboxes `en-AU`, `de-DE`, `ja-JP`, `es-ES`, optional;
-   `markets` in the run state is `en-AU` plus the ticked ones, `en-AU` always first).
+   `markets` in the run state is `en-AU` plus the ticked ones, `en-AU` always first), and an optional **Brand folder**
+   (`brand` or `brands/weight`, default `brand`; `brand_dir` in the run state; the media service must run with the matching
+   `BRAND_DIR`).
 2. **Run: ids and brief** → **Run: folder** (`POST /run`, because n8n's file nodes write only into an existing folder) →
    **Rulebook: get** → **Disclaimer: must match the rulebook**: the form's disclaimer must equal the rulebook's (case,
    spacing and punctuation ignored), else the run stops at once with "the brief's disclaimer differs from the approved one
@@ -50,6 +52,20 @@ Every node is named for its job; the run is the execution id (`run_id`), and eve
    **Markets: apply 2** drops a rewrite that still hits. Run state: `market_lines` `{"DE": {"H1": {"line", "back"}}}` (only
    lines that passed) and `market_notes` (each rewrite and drop). The script prompt's brand wording comes from the
    rulebook's `category`.
+5c. **Fit** (after Markets, also when Markets was skipped; the voice is made before the render): **Markets: done** →
+   **Markets: get matrix** (`GET /markets`, `config/markets.yaml`) → **Fit: list** (one `POST /fit` per distinct
+   language/hook/length line, English included, on its 9X16 version id; `voice` `runpod` or `stub`) → **Fit: loop** →
+   **Fit: POST /fit** (15 min, never an error stop) → **Fit: result** → **Fit: collect**: the verdict (`fits` / `tempo` /
+   `long`, a failed call is `error`) and ratio are copied to every format id of the line into `fit`; a `readback` of `miss`
+   (the service speaks the line, checks it with Whisper and retakes it once) drops the line at once
+   (`voice-over read-back failed after one retake`); absent or `skipped` (stub voice) counts as ok. `long` and `error` go to
+   **Fit: any long?** → **Fit: shorten prompt** / **shorten (LLM)** (each long line rewritten about `1 - 1/ratio + 10 %`
+   shorter, same language, with a new back-translation) → **Fit: shorten apply** (a line not made shorter is dropped) →
+   **Fit: lint** → **Fit: recheck list** (a rewrite with a word-list hit is dropped; one marker item always leaves so the
+   second loop is never empty) → **Fit: loop 2** / **POST /fit 2** / **result 2** → **Fit: final** drops what is still `long`
+   (`voice-over 1.3x its slot after one shorter rewrite`). A dropped line is deleted from `hooks` / `market_lines`, so its
+   versions show as not made. Run state: `fit` `{"<version>": {"verdict", "ratio", "readback"?}}`, `dropped_lines`
+   `[{lang, hook, length_s, reason}]`.
 6. **Look line** (spec 4.3 part 1): the Look field wins when filled and clean; it goes through `/lint` too, and on a hit
    it is ignored (kept in the run data as `look_brief_rejected`) and the vision path runs. Otherwise `POST /frames` at the middles of S1, S3
    and S5 → the files are read and sent to the vision model with the spec's prompt → `POST /lint` on the line → one
@@ -64,8 +80,10 @@ Every node is named for its job; the run is the execution id (`run_id`), and eve
 
 ### Second half: render, QA, approval, package
 
-9. **Render: plan** lists the versions in `naming.matrix()` order (H1/H2 × 6/15/30 × 9X16/1X1/16X9). A version whose
-   hook or length line the compliance pass dropped is **not made**, with the reason. **Render: loop** feeds one version at
+9. **Render: plan** lists the versions of every ticked market per `GET /markets` (English H1/H2 × 6/15/30 × 9X16/1X1/16X9 = 18;
+   a market usually 15 s in 9X16 and 1X1, ids end `_DE`, `_JA`, `_ES`: up to 30 in all), each body with the version's own
+   `vo_text` and the market's `disclaimer` (the rulebook's `markets` entry), music and logo from the run's `brand_dir`. A version
+   whose hook or length line the compliance or fit pass dropped is **not made**, with the reason. **Render: loop** feeds one version at
    a time through the steps below (an HTTP Request node with several items fires them all at once, and the media service
    renders one at a time, so the loop is what keeps each request inside its timeout).
 10. **Render: POST /render** (timeout 20 min): `source`, `beats`, the hook's `slots` as `broll` (left out for 6 s, which has
@@ -74,7 +92,7 @@ Every node is named for its job; the run is the execution id (`run_id`), and eve
     **failed** with the service's message; the loop goes on. A request that times out leaves the service still rendering that
     version, and the next request queues behind it: the 20 minutes and the loop's batch of 1, as built, are the safe pair
     (do not raise the batch).
-11. **QA** per rendered version: `POST /check`; `POST /transcribe` with the line as `script` (WER, banned words)
+11. **QA** per rendered version: `POST /check`; `POST /transcribe` with the line as `script` and the `version` (the service picks the language; WER, banned words)
     and the brief's brand name as `hotwords` (never the script: the check must stay independent). With a hotword, the service
     counts a split name as one word ("Rest Field" heard for Restfield), so a made-up brand does not fail the word check;
     `POST /frames` `at: "last"` → the vision model reads the end card's disclaimer back → compared with the
@@ -83,8 +101,9 @@ Every node is named for its job; the run is the execution id (`run_id`), and eve
     to run counts as a reason (a version that could not be checked does not pass), and a failed check with no reason of
     its own gets one ("... failed with no reason given").
 12. **Sheet** (`POST /sheet`, all rendered files in matrix order → `runs/<id>/sheet.jpg`, a green PASS or red FAIL on every
-    cell) and **Approval: build**: the summary line (`18 versions: 17 passed, 1 failed (H2_6S_1X1: loudness ...)`), the sheet
-    (shown in the form through the sheet link below) and a table of every version with its QA.
+    cell) and **Approval: build**: the summary line (`18 versions: 17 passed, 1 failed (H2_6S_1X1: loudness ...)`; the count is the plan's, up to 30), the sheet
+    (shown in the form through the sheet link below) and a table of every version with its QA and, for a market version, its
+    back-translation. The end card is checked against the version's own disclaimer.
 13. **Approval** has two ways in that end in the same place (see "Approval on Telegram" below). **Approval: form** is a Wait node
     resumed by a form (the form-waiting path is public by design, its URL carries a signature). One checkbox per version, the ones
     that passed pre-ticked, and a notes box (one note per line, `H2_6S_1X1: voice clipped`; other lines are a general note, which
@@ -93,9 +112,9 @@ Every node is named for its job; the run is the execution id (`run_id`), and eve
     reasons — note"). Wait limit 7 days; when it runs out the form returns no submission and the run is recorded as `expired`,
     nothing packaged. The form's URL is in `run.json` → `approval.form_url` (written before the wait), and a reviewer, or a
     script, posts it as multipart: `field-0` repeated per ticked version, `field-1` the notes. A tick on a version that was never
-    rendered is ignored. The form lists all 18 versions as static options because n8n validates the Wait node's field list when
+    rendered is ignored. The form lists all 30 possible versions as static options (the ones a run does not plan are never read) because n8n validates the Wait node's field list when
     the workflow is published, so it cannot be built per run; the table above it says which were not made.
-14. **Package: body** → **POST /package**: approved items (`file`, `version`, `hook_text` = the hook's 6 s line,
+14. **Package: body** → **POST /package**: approved items (`file`, `version`, `hook_text` = the hook's 6 s line (a market version: its own line), `back_translation` (market versions),
     `script`, `length_s`, `fmt`, `synthetic_media`, `qa`, approver `reviewer`, approval time = the form's submission time),
     rejected items with the reviewer's note and why (QA reasons, not made), and `run` = brand (the rulebook's),
     campaign (the brief's product), `started_at` (the brief's submission), `finished_at` (now), GPU 0, voice 0 and
