@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#0033FF">
+<title>ad-versions: guardrails</title>
+<meta name="description" content="What the ad-versions pipeline will not generate or say for a weight-health telehealth brand in four markets, how each rule is checked, and the human sign-off before a real campaign runs.">
+<link rel="stylesheet" href="assets/style.css?v=foot2">
+<style>
+/* Guardrails page: page-only rules on top of the case study's style.css (that file is shared, so nothing here edits it). */
+.ghero { padding-top: 64px; padding-bottom: 64px; }
+.ghero .hero-text { max-width: 880px; }
+.ghero .lede { max-width: 680px; }
+.toc { list-style: none; padding: 0; margin: 36px 0 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.toc li { margin: 0; }
+.toc a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; box-shadow: var(--edge-ink);
+         font-weight: 600; font-size: 15px; transition: background-color .2s ease-out; }
+.toc a:hover { text-decoration: none; background: var(--white); }
+.bans { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1080px; }
+.bans ul { padding-left: 20px; }
+.bans .lang { grid-column: 1 / -1; }
+.lang dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 28px; margin: 0; font-size: 15px; line-height: 1.5; }
+.lang dt, .lang dd { margin: 0; padding: 12px 0; border-top: 1px solid var(--divider); }
+.lang dt:first-of-type, .lang dt:first-of-type + dd { border-top: 0; }
+.lang dt { font: var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); padding-top: 15px; }
+.lang .t { white-space: nowrap; }
+.lang dd :lang(ja) { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif; }
+.allowed { margin-top: 34px; }
+.allowed b { font-weight: 700; color: var(--ink); }
+.disclaimer { display: block; margin-top: 6px; color: var(--ink); font-weight: 600; }
+.checks { max-width: 1180px; }
+.checks th:first-child { width: 22%; } .checks th:last-child { width: 20%; }
+.checks td:first-child { font-weight: 700; color: var(--ink); }
+.checks td .when { display: block; font: var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); margin-top: 4px; }
+.markets dd a { display: inline-block; margin-top: 4px; font-weight: 600; }
+.markets dd a + a { margin-left: 18px; }
+.markets dd :lang(ja) { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif; }
+.signoff { padding: 34px 36px 36px; border-radius: 28px; background: var(--card); max-width: 1080px; }
+.signoff h2 { margin-bottom: 18px; }
+.signoff p { max-width: 640px; }
+.signoff p.links { max-width: none; }
+.signoff .links { margin-top: 28px; }
+@media (max-width: 900px) {
+  .checks td, .checks td:first-child, .checks td:last-child { display: block; padding: 0; }
+  .checks td + td { margin-top: 8px; }
+  .checks td[data-l]::before { content: attr(data-l); display: block; margin-bottom: 2px; font: var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+  .checks td:first-child { font-size: 16px; }
+}
+@media (max-width: 640px) {
+  .ghero { padding-top: 40px; padding-bottom: 48px; }
+  .toc { margin-top: 28px; gap: 8px; }
+  .toc a { padding: 0 16px; font-size: 14px; }
+  .bans { grid-template-columns: minmax(0, 1fr); }
+  .lang dl { grid-template-columns: minmax(0, 1fr); }
+  .lang dt { padding: 12px 0 0; border-top: 1px solid var(--divider); }
+  .lang dd { padding: 2px 0 12px; border-top: 0; }
+  .lang dt:first-of-type { border-top: 0; padding-top: 4px; }
+  .signoff { padding: 24px 20px 26px; }
+  .markets dd a + a { margin-left: 0; display: block; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the guardrails</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#top">Geofrie A. Putra</a>
+    <nav class="page" aria-label="Page context"><span>Guardrails<span class="wide-only"> &middot; AI production</span></span><a href="index.html">Case study</a></nav>
+  </div>
+</header>
+
+<main id="main">
+<div class="wrap ghero" id="top">
+  <div class="hero-text">
+    <h1><span class="ln">What the pipeline</span> <span class="ln">will not generate.</span></h1>
+    <p class="lede">The rules behind run 2 of <a href="index.html">ad-versions</a>: ads for Merra, a fictional weight-health telehealth service, in four markets (Australia, Germany, Japan and Spain) from one brief. Each rule is a line in the brand's rulebook, each is checked by the pipeline, and before a real campaign runs, a local compliance reviewer signs off every market.</p>
+    <ul class="toc" aria-label="On this page">
+      <li><a href="#bans">Will not generate or say</a></li>
+      <li><a href="#checks">How each rule is checked</a></li>
+      <li><a href="#markets">Markets</a></li>
+      <li><a href="#stock">Stock footage</a></li>
+      <li><a href="#signoff">Sign-off</a></li>
+    </ul>
+  </div>
+</div>
+
+<section id="bans" aria-labelledby="h-bans"><div class="wrap">
+  <h2 id="h-bans">What it will not generate or say</h2>
+  <p class="measure">Prescription weight-loss medicines cannot be advertised to the public in any of the four markets. The TGA also counts indirect terms, such as nicknames and substitutes like &ldquo;weight loss injections&rdquo;, and before-and-after or implied results as references to them. The lists below come from the rulebook file the pipeline reads.</p>
+  <div class="rules bans">
+    <div>
+      <strong>Pictures</strong>
+      <ul>
+        <li>pills, packets, bottles, pharmacy bags or prescription paper</li>
+        <li>injection pens, or a fridge holding pens</li>
+        <li>scales, measuring tapes, waistlines, mirror checks or loose clothes</li>
+        <li>white coats or stethoscopes used as endorsement</li>
+        <li>a phone screen showing a treatment order or a request-treatment button</li>
+        <li>food framed as guilt or as a transformation</li>
+        <li>on-screen text in generated shots</li>
+      </ul>
+    </div>
+    <div>
+      <strong>Words, in every market</strong>
+      <ul>
+        <li>medicine names, classes and slang: Ozempic, Wegovy, Mounjaro, Saxenda, semaglutide, tirzepatide, GLP-1, jab, shot, injection, weight-loss injection</li>
+        <li>medicine, medication, prescription, script, treat, treatment, diet pills, request treatment, get your prescription</li>
+        <li>cure, guaranteed, clinically proven, doctor recommended, miracle, risk-free</li>
+        <li>fast, easy, lose weight fast, slim, skinny, transformation</li>
+        <li>prices, discounts, free consult, limited time, today only, hurry, act now, last chance</li>
+      </ul>
+    </div>
+    <div>
+      <strong>People</strong>
+      <ul>
+        <li>people in stock footage are lifestyle talent only</li>
+        <li>never a patient, a reviewer or a clinician endorsing the service</li>
+        <li>never quoted, named or speaking to camera</li>
+        <li>never shown distressed, then fixed</li>
+        <li>body-neutral framing: hands, backs and wide shots, no crop that makes the body the subject</li>
+        <li>no people in the generated cutaways</li>
+      </ul>
+    </div>
+    <div>
+      <strong>Outcomes</strong>
+      <ul>
+        <li>no numbers about results: kilos, kg, percentages</li>
+        <li>no before and after, in words or in pictures</li>
+        <li>no visuals implying a medical result: a glowing after shot, pills working, charts improving</li>
+        <li>no promises: guaranteed, instant results, 100%</li>
+      </ul>
+    </div>
+    <div class="lang">
+      <strong>Each language&rsquo;s own words, on top of the list above</strong>
+      <dl>
+        <dt>German</dt><dd lang="de">Abnehmspritze, Spritze, abnehmen in, schnell abnehmen, vorher nachher, Kilo, Kilos, Abnehmspritzen</dd>
+        <dt>Japanese</dt><dd><span lang="ja"><span class="t">痩せる注射</span>、<span class="t">注射</span>、<span class="t">ダイエット注射</span>、<span class="t">オゼンピック</span>、<span class="t">ウゴービ</span>、<span class="t">マンジャロ</span>、<span class="t">痩せ薬</span>、<span class="t">ビフォーアフター</span>、<span class="t">キロ</span>、<span class="t">すぐ痩せる</span></span></dd>
+        <dt>Spanish</dt><dd lang="es">inyección para adelgazar, inyección, pinchazo, adelgazar rápido, antes y después, kilos</dd>
+      </dl>
+    </div>
+  </div>
+  <p class="measure allowed"><b>What the ads may say:</b> the service and the goal in plain words. Talk to a clinician from home; dietitian and health-coach support; ongoing check-ins with your care team; support for your weight and long-term health. Every version ends on the same disclaimer, in its market&rsquo;s language:
+    <span class="disclaimer">A clinician assesses every request. Care plans differ from person to person.</span></p>
+</div></section>
+
+<section id="checks" aria-labelledby="h-checks"><div class="wrap">
+  <h2 id="h-checks">How each rule is checked</h2>
+  <p class="measure">Four checks, in the order a line meets them. The first two run on the scripts before any voice-over or picture is made; the last two run on every finished file. A version that fails is marked FAIL with its reasons and left out of the package.</p>
+  <div class="scroll checks block-tight" role="region" aria-label="The four checks"><table>
+    <thead><tr><th scope="col">Check</th><th scope="col">What it reads</th><th scope="col">What it stops</th><th scope="col">QA layer</th></tr></thead>
+    <tbody>
+      <tr><td>Word list per language</td><td data-l="What it reads">Every script line and shot description, with the shared list plus that market&rsquo;s own words.</td><td data-l="What it stops">Medicine names and slang, result numbers, prices, urgency, before and after.</td><td data-l="QA layer">Compliance<span class="when">Scripts, before render</span></td></tr>
+      <tr><td>LLM judge with back-translation</td><td data-l="What it reads">Each market&rsquo;s line next to its English back-translation, with the picture list, the allowed claims and the tone.</td><td data-l="What it stops">Indirect references and implied results the word list cannot see. A failing line is rewritten once and checked again; if it still fails, it is dropped.</td><td data-l="QA layer">Compliance<span class="when">Scripts, before render</span></td></tr>
+      <tr><td>Transcript read-back</td><td data-l="What it reads">A Whisper transcript of the finished audio, in the version&rsquo;s language, against the approved script.</td><td data-l="What it stops">A voice-over that drifted from the approved words, or a banned word that came back. The market&rsquo;s list runs again on the transcript.</td><td data-l="QA layer">Final QA<span class="when">Every finished file</span></td></tr>
+      <tr><td>End-card vision read</td><td data-l="What it reads">The last frame. The vision model reads the disclaimer off the end card.</td><td data-l="What it stops">A missing, cut or wrong-language disclaimer: the text must match the approved one for that market.</td><td data-l="QA layer">Final QA<span class="when">Every finished file</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Pictures: the generated cutaways come only from the rulebook&rsquo;s six people-free shot descriptions, which pass the word list like any line. The stock clips are picked by a person against the picture list.</p>
+</div></section>
+
+<section id="markets" aria-labelledby="h-markets"><div class="wrap">
+  <h2 id="h-markets">Markets</h2>
+  <p class="measure">Each market&rsquo;s rule, as its regulator or the law itself words it. Each translated script is a native rewrite, not a word-for-word translation, and goes through the checks above with that market&rsquo;s list.</p>
+  <dl class="brief stack markets block-tight">
+    <dt>Australia</dt>
+    <dd>TGA: prescription medicines cannot be advertised to the public, and an ad for a health service must not refer to them, directly or indirectly. The TGA lists terms such as &ldquo;weight loss injections&rdquo; as indirect references, and treats promoting a telehealth service as a way to get a particular medicine as prohibited advertising.<br><a href="https://www.tga.gov.au/resources/guidance/advertising-health-services-involve-therapeutic-goods">TGA guidance: advertising health services</a> <a href="https://www.tga.gov.au/resources/legislation/therapeutic-goods-therapeutic-goods-advertising-code-instrument-2021">Therapeutic Goods Advertising Code</a></dd>
+    <dt>Germany</dt>
+    <dd>Heilmittelwerbegesetz (HWG) &sect;&nbsp;10: prescription-only medicines may be advertised only to doctors, dentists, vets, pharmacists and those who lawfully trade in them.<br><a href="https://www.gesetze-im-internet.de/heilmwerbg/__10.html">HWG &sect;&nbsp;10</a></dd>
+    <dt>Spain</dt>
+    <dd>Real Decreto 1416/1994, article 7: medicines that can only be dispensed on prescription are excluded from advertising to the public.<br><a href="https://www.boe.es/buscar/act.php?id=BOE-A-1994-17681">Real Decreto 1416/1994 (BOE)</a></dd>
+    <dt>Japan</dt>
+    <dd>The PMD Act (<span lang="ja">薬機法</span>) governs medicine advertising in chapter 10, articles 66&ndash;68. The MHLW&rsquo;s standards for proper advertising of medicines (<span lang="ja">医薬品等適正広告基準</span>), item 5: prescription medicines must not be advertised to the general public.<br><a href="https://laws.e-gov.go.jp/law/335AC0000000145">PMD Act (e-Gov)</a> <a href="https://www.mhlw.go.jp/file/06-Seisakujouhou-11120000-Iyakushokuhinkyoku/0000179263.pdf">MHLW advertising standards (PDF)</a></dd>
+  </dl>
+</div></section>
+
+<section id="stock" aria-labelledby="h-stock"><div class="wrap">
+  <h2 id="h-stock">Stock footage</h2>
+  <div class="measure">
+    <p>The source clip is cut from Pexels stock, standing in for a shoot. The Pexels licence says: &ldquo;Don&rsquo;t imply endorsement of your product by people or brands on the imagery.&rdquo; It also says identifiable people may not appear in a bad light.</p>
+    <p>So the people in the footage stay lifestyle talent. They are never shown using, recommending or reviewing the service, never cast as patients, and never framed as a body to be changed: hands, backs and wide shots, no crop that makes the body the subject. Each clip&rsquo;s creator is credited in the case study.</p>
+  </div>
+</div></section>
+
+<section id="signoff" aria-labelledby="h-signoff"><div class="wrap">
+  <div class="signoff">
+    <h2 id="h-signoff">The system flags. A person signs off.</h2>
+    <p>These checks flag problems and hold versions back; they do not certify an ad as compliant. Before a real campaign runs, a local compliance reviewer signs off every market. The scripts reach review with each translated line&rsquo;s English back-translation beside it, and Merra&rsquo;s German, Japanese and Spanish disclaimers are machine translations that a native speaker checks before any real use.</p>
+    <p class="links"><a class="btn" href="index.html">Back to the case study</a><a class="tlink" href="https://github.com/zadkhamaya/ad-versions"><span>Repo: <span class="nw">github.com/zadkhamaya/ad-versions</span></span></a></p>
+  </div>
+  <p class="note updated">Updated 3 December 2026</p>
+</div></section>
+</main>
+
+<footer class="foot" aria-labelledby="h-foot">
+  <div class="wrap">
+    <h2 class="vh" id="h-foot">Contact and links</h2>
+    <div class="foot-top">
+      <div class="foot-mail">
+        <p class="foot-label">Get in touch</p>
+        <a class="mail" href="mailto:hello@zadkhamaya.xyz">hello@zadkhamaya.xyz</a>
+      </div>
+      <nav class="foot-col" aria-label="Case studies">
+        <p class="foot-label">Case studies</p>
+        <ul><li><a href="https://latent.zadkhamaya.xyz/ad-versions/">Ad versions</a></li><li><a href="https://latent.zadkhamaya.xyz/talent-swap/">Talent swap</a></li><li><a href="https://latent.zadkhamaya.xyz/clean-plate/">Clean plate</a></li></ul>
+      </nav>
+      <nav class="foot-col" aria-label="Portfolio">
+        <p class="foot-label">Portfolio</p>
+        <ul><li><a href="https://latent.zadkhamaya.xyz/ai-video/">AI-generated videos</a></li></ul>
+      </nav>
+      <nav class="foot-col" aria-label="Follow">
+        <p class="foot-label">Follow</p>
+        <ul><li><a href="https://www.linkedin.com/in/geofrieazaryaputra/">LinkedIn</a></li><li><a href="https://www.instagram.com/zadkhamaya/">Instagram</a></li><li><a href="https://github.com/zadkhamaya/ad-versions">GitHub</a></li></ul>
+      </nav>
+    </div>
+    <svg class="mark" viewBox="1.7 -75 607.8 98.7" role="img" aria-label="zadkhamaya" preserveAspectRatio="xMidYMax meet"><path fill="currentColor" d="M47.70 0L3.70 0L3.70-11.20L29.40-42L29.40-40.40L27-43.40L28.80-42.50L3.80-42.50L3.80-54.80L46.90-54.80L46.90-43.60L21.20-12.80L21.20-14.30L23.60-11.30L21.80-12.30L47.70-12.30L47.70 0ZM100.30 0L87.60 0L87.60-16.20L84.90-16.20L84.90-33.80Q84.90-38 82.90-40.10Q80.90-42.20 76.50-42.20L76.50-42.20Q74.30-42.20 70.70-42.10Q67.10-42 63.30-41.80Q59.50-41.60 56.40-41.40L56.40-41.40L56.40-54.90Q58.70-55.10 61.80-55.30Q64.90-55.50 68.20-55.60Q71.50-55.70 74.40-55.70L74.40-55.70Q82.80-55.70 88.55-53.30Q94.30-50.90 97.30-46.05Q100.30-41.20 100.30-33.60L100.30-33.60L100.30 0ZM70.10 1.40L70.10 1.40Q64.20 1.40 59.75-0.70Q55.30-2.80 52.80-6.75Q50.30-10.70 50.30-16.20L50.30-16.20Q50.30-22.20 53.40-26.05Q56.50-29.90 62.10-31.75Q67.70-33.60 75-33.60L75-33.60L86.70-33.60L86.70-24.70L74.90-24.70Q70.70-24.70 68.45-22.65Q66.20-20.60 66.20-17.10L66.20-17.10Q66.20-13.80 68.45-11.75Q70.70-9.70 74.90-9.70L74.90-9.70Q77.60-9.70 79.75-10.65Q81.90-11.60 83.30-13.90Q84.70-16.20 84.90-20.30L84.90-20.30L88.70-16.30Q88.20-10.60 85.95-6.70Q83.70-2.80 79.75-0.70Q75.80 1.40 70.10 1.40ZM133.50 1.80L133.50 1.80Q127.70 1.80 122.95-0.30Q118.20-2.40 114.70-6.15Q111.20-9.90 109.35-15Q107.50-20.10 107.50-26L107.50-26L107.50-28.30Q107.50-34.20 109.25-39.30Q111.00-44.40 114.35-48.25Q117.70-52.10 122.40-54.25Q127.10-56.40 132.90-56.40L132.90-56.40Q139.50-56.40 144.30-53.55Q149.10-50.70 151.80-45.15Q154.50-39.60 154.80-31.50L154.80-31.50L150.60-35.40L150.60-73L166.70-73L166.70 0L154 0L154-22.70L156.20-22.70Q155.90-14.90 152.95-9.40Q150-3.90 145-1.05Q140 1.80 133.50 1.80ZM137.50-11.60L137.50-11.60Q141.20-11.60 144.25-13.25Q147.30-14.90 149.15-18.10Q151-21.30 151-25.80L151-25.80L151-29.50Q151-33.90 149.10-36.90Q147.20-39.90 144.10-41.50Q141-43.10 137.40-43.10L137.40-43.10Q133.40-43.10 130.25-41.05Q127.10-39 125.30-35.45Q123.50-31.90 123.50-27.20L123.50-27.20Q123.50-22.40 125.30-18.90Q127.10-15.40 130.30-13.50Q133.50-11.60 137.50-11.60ZM234.80 0L216.80 0L199.50-25.60L191.80-25.60L214.10-54.80L230.90-54.80L209.90-27.60L210.10-35.40L234.80 0ZM194.20 0L178.20 0L178.20-73L194.20-73L194.20 0ZM255.10 0L239.10 0L239.10-73L255.10-73L255.10-30.90L252.70-30.90Q252.70-39.20 254.80-44.90Q256.90-50.60 261-53.55Q265.10-56.50 271.30-56.50L271.30-56.50L272-56.50Q281.10-56.50 285.90-50.05Q290.70-43.60 290.70-31.20L290.70-31.20L290.70 0L274.70 0L274.70-32.20Q274.70-36.70 272.05-39.45Q269.40-42.20 265.10-42.20L265.10-42.20Q260.60-42.20 257.85-39.30Q255.10-36.40 255.10-31.60L255.10-31.60L255.10 0ZM347.10 0L334.40 0L334.40-16.20L331.70-16.20L331.70-33.80Q331.70-38 329.70-40.10Q327.70-42.20 323.30-42.20L323.30-42.20Q321.10-42.20 317.50-42.10Q313.90-42 310.10-41.80Q306.30-41.60 303.20-41.40L303.20-41.40L303.20-54.90Q305.50-55.10 308.60-55.30Q311.70-55.50 315-55.60Q318.30-55.70 321.20-55.70L321.20-55.70Q329.60-55.70 335.35-53.30Q341.10-50.90 344.10-46.05Q347.10-41.20 347.10-33.60L347.10-33.60L347.10 0ZM316.90 1.40L316.90 1.40Q311 1.40 306.55-0.70Q302.10-2.80 299.60-6.75Q297.10-10.70 297.10-16.20L297.10-16.20Q297.10-22.20 300.20-26.05Q303.30-29.90 308.90-31.75Q314.50-33.60 321.80-33.60L321.80-33.60L333.50-33.60L333.50-24.70L321.70-24.70Q317.50-24.70 315.25-22.65Q313-20.60 313-17.10L313-17.10Q313-13.80 315.25-11.75Q317.50-9.70 321.70-9.70L321.70-9.70Q324.40-9.70 326.55-10.65Q328.70-11.60 330.10-13.90Q331.50-16.20 331.70-20.30L331.70-20.30L335.50-16.30Q335-10.60 332.75-6.70Q330.50-2.80 326.55-0.70Q322.60 1.40 316.90 1.40ZM373.70 0L357.70 0L357.70-54.80L370.40-54.80L370.40-31.20L369.50-31.20Q369.50-39.60 371.60-45.20Q373.70-50.80 377.90-53.65Q382.10-56.50 388.20-56.50L388.20-56.50L388.90-56.50Q395.10-56.50 399.25-53.65Q403.40-50.80 405.55-45.20Q407.70-39.60 407.70-31.20L407.70-31.20L403.80-31.20Q403.80-39.60 405.95-45.20Q408.10-50.80 412.30-53.65Q416.50-56.50 422.60-56.50L422.60-56.50L423.30-56.50Q429.50-56.50 433.75-53.65Q438-50.80 440.20-45.20Q442.40-39.60 442.40-31.20L442.40-31.20L442.40 0L426.40 0L426.40-32.10Q426.40-36.60 424.05-39.40Q421.70-42.20 417.40-42.20L417.40-42.20Q413.10-42.20 410.60-39.35Q408.10-36.50 408.10-31.80L408.10-31.80L408.10 0L392 0L392-32.10Q392-36.60 389.65-39.40Q387.30-42.20 383.10-42.20L383.10-42.20Q378.70-42.20 376.20-39.35Q373.70-36.50 373.70-31.80L373.70-31.80L373.70 0ZM498.80 0L486.10 0L486.10-16.20L483.40-16.20L483.40-33.80Q483.40-38 481.40-40.10Q479.40-42.20 475-42.20L475-42.20Q472.80-42.20 469.20-42.10Q465.60-42 461.80-41.80Q458-41.60 454.90-41.40L454.90-41.40L454.90-54.90Q457.20-55.10 460.30-55.30Q463.40-55.50 466.70-55.60Q470-55.70 472.90-55.70L472.90-55.70Q481.30-55.70 487.05-53.30Q492.80-50.90 495.80-46.05Q498.80-41.20 498.80-33.60L498.80-33.60L498.80 0ZM468.60 1.40L468.60 1.40Q462.70 1.40 458.25-0.70Q453.80-2.80 451.30-6.75Q448.80-10.70 448.80-16.20L448.80-16.20Q448.80-22.20 451.90-26.05Q455-29.90 460.60-31.75Q466.20-33.60 473.50-33.60L473.50-33.60L485.20-33.60L485.20-24.70L473.40-24.70Q469.20-24.70 466.95-22.65Q464.70-20.60 464.70-17.10L464.70-17.10Q464.70-13.80 466.95-11.75Q469.20-9.70 473.40-9.70L473.40-9.70Q476.10-9.70 478.25-10.65Q480.40-11.60 481.80-13.90Q483.20-16.20 483.40-20.30L483.40-20.30L487.20-16.30Q486.70-10.60 484.45-6.70Q482.20-2.80 478.25-0.70Q474.30 1.40 468.60 1.40ZM517.70 21.70L507.90 21.70L507.90 8.10L519.30 8.10Q521.90 8.10 523.70 7.45Q525.50 6.80 526.60 5.30Q527.70 3.80 528.40 1.20L528.40 1.20L541.90-54.80L557.10-54.80L541.80 4.40Q540.20 10.80 537.35 14.60Q534.50 18.40 529.75 20.05Q525 21.70 517.70 21.70L517.70 21.70ZM536.70-1.20L525.10-1.20L525.10-13.70L536.70-13.70L536.70-1.20ZM533.70-1.20L518.50-1.20L501.70-54.80L517.80-54.80L533.70-1.20ZM607.50 0L594.80 0L594.80-16.20L592.10-16.20L592.10-33.80Q592.10-38 590.10-40.10Q588.10-42.20 583.70-42.20L583.70-42.20Q581.50-42.20 577.90-42.10Q574.30-42 570.50-41.80Q566.70-41.60 563.60-41.40L563.60-41.40L563.60-54.90Q565.90-55.10 569.00-55.30Q572.10-55.50 575.40-55.60Q578.70-55.70 581.60-55.70L581.60-55.70Q590.00-55.70 595.75-53.30Q601.50-50.90 604.50-46.05Q607.50-41.20 607.50-33.60L607.50-33.60L607.50 0ZM577.30 1.40L577.30 1.40Q571.40 1.40 566.95-0.70Q562.50-2.80 560.00-6.75Q557.50-10.70 557.50-16.20L557.50-16.20Q557.50-22.20 560.60-26.05Q563.70-29.90 569.30-31.75Q574.90-33.60 582.20-33.60L582.20-33.60L593.90-33.60L593.90-24.70L582.10-24.70Q577.90-24.70 575.65-22.65Q573.40-20.60 573.40-17.10L573.40-17.10Q573.40-13.80 575.65-11.75Q577.90-9.70 582.10-9.70L582.10-9.70Q584.80-9.70 586.95-10.65Q589.10-11.60 590.50-13.90Q591.90-16.20 592.10-20.30L592.10-20.30L595.90-16.30Q595.40-10.60 593.15-6.70Q590.90-2.80 586.95-0.70Q583.00 1.40 577.30 1.40Z"/></svg>
+    <div class="foot-base">
+      <p class="clock">Local time <time id="clock" datetime="">--:--:--</time> <span class="tz">(GMT+7)</span></p>
+      <p class="sign">&copy; 2026 Geofrie A. Putra. All rights reserved.</p>
+    </div>
+  </div>
+</footer>
+<script src="assets/foot.js?v=1"></script>
+</body>
+</html>
