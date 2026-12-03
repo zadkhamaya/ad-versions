@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-Merra (execution 109, four markets) leads; Restfield (run 99, one market) follows below (anchor #first-run kept for old links). The walkthrough video is assets/walkthrough.mp4.
+Merra (four markets) leads; Restfield (one market) follows below (anchor #first-run kept for old links). The walkthrough video is assets/walkthrough.mp4.
 -->
 <html lang="en">
 <head>
@@ -10,7 +10,7 @@ Merra (execution 109, four markets) leads; Restfield (run 99, one market) follow
 <meta name="theme-color" content="#0033FF">
 <title>ad-versions: one brief, 30 ad versions in four languages</title>
 <meta name="description" content="A case study: an automated ad-production pipeline. One brief and one clip in, 30 checked, approved and packaged ad versions out in English, German, Japanese and Spanish, built with n8n, ComfyUI on a cloud GPU and a Python/ffmpeg media service.">
-<link rel="stylesheet" href="assets/style.css?v=run2">
+<link rel="stylesheet" href="assets/style.css?v=merra">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the case study</a>
@@ -199,7 +199,7 @@ Merra (execution 109, four markets) leads; Restfield (run 99, one market) follow
   <h2 id="h-checks">Compliance and QA for Merra</h2>
   <p class="measure">Every line and every file in the run went through the checks below. All of them passed on the first pass: no line was rewritten or dropped, no voice-over was retaken and no version was held back.</p>
   <dl class="brief stack block-tight" aria-label="What each check covered in this run">
-    <dt>Word list and LLM judge</dt><dd><b>18 of 18 passed</b>, before anything was rendered: the 6 English voice-over lines (2 hooks &times; 3 lengths), the 6 b-roll shot descriptions and the 6 market lines (2 hooks &times; 3 languages).</dd>
+    <dt>Word list and LLM judge</dt><dd><b>18 of 18 passed</b>, before anything was rendered: the 6 English voice-over lines (2 hooks &times; 3 lengths) and the 6 market lines (2 hooks &times; 3 languages) passed the word list and the judge; the 6 b-roll shot descriptions, picked from the brand&rsquo;s approved shots, passed the word list.</dd>
     <dt>Voice-over fit and read-back</dt><dd><b>Every take fits its slot</b> in all four languages. The two Spanish hook 2 takes ran 1.9&nbsp;% over and were sped up to fit, inside the 8&nbsp;% limit. Every take read back correctly, German included, so none was retaken.</dd>
     <dt>Transcript</dt><dd><b>30 of 30 passed.</b> A Whisper transcript of each finished file, in its language, against the approved line: at most 15&nbsp;% of words different, and the banned words scanned again.</dd>
     <dt>End card</dt><dd><b>30 of 30 matched.</b> The vision model reads the disclaimer off the last frame, and it must match the approved text for that market.</dd>
@@ -232,7 +232,7 @@ Merra (execution 109, four markets) leads; Restfield (run 99, one market) follow
   <h2 id="h-report">The run report</h2>
   <div class="split2 report2">
     <div>
-      <p class="measure">From the run on 3 December 2026, with real voice-over and b-roll generated live: <b>30 of 30</b> versions approved, and <b>$0.02</b> per approved asset (40 min of cloud GPU time for the b-roll, about 2.6 min of GPU time for the voice-over and the model calls: about $0.57 for the run, divided by the approved files). Each market carries its share of the shared cost by its share of the files.</p>
+      <p class="measure">From the run on 3 December 2026, with real voice-over and b-roll generated live: <b>30 of 30</b> versions approved, and <b>$0.02</b> per approved asset (40 min of cloud GPU time for the b-roll, about 2.6 min of GPU time for the voice-over and the model calls: about $0.57 for the run with the GPU costed at its hourly rate, divided by the approved files). Each market carries its share of the shared cost by its share of the files.</p>
       <div class="scroll nums block-tight" role="region" aria-label="The run report by market"><table>
         <thead><tr><th scope="col">Market</th><th scope="col" class="r">Versions</th><th scope="col" class="r">Passed QA</th><th scope="col" class="r">Approved</th><th scope="col" class="r">Per asset</th></tr></thead>
         <tbody>

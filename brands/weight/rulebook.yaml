@@ -1,4 +1,4 @@
-# The fictional weight-health brand's rules (run 2 spec §2). Read by the media service and pasted into the n8n script prompts.
+# The fictional weight-health brand's rules (spec 2026-12-02 §2). Read by the media service and pasted into the n8n script prompts.
 brand: Merra
 category: weight health
 disclaimer: "A clinician assesses every request. Care plans differ from person to person."
