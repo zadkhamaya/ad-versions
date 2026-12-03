@@ -774,11 +774,17 @@ def _budget(version, edit):
     return naming.parse_version(version)[1] - float(edit["endcard_s"])
 
 
-def _heard_ok(wav: Path, script: str, lang: str, run_id: str) -> bool:
-    """Read the voice-over back with Whisper and compare it with the script by the /transcribe rule; a miss logs what was heard."""
-    with RENDER_SLOTS:
-        heard = whisper.text(str(wav), language=LANG_CODES[lang])
-    wer, miss = _script_miss(script, heard, lang)
+def _heard_ok(wav: Path, script: str, lang: str, run_id: str):
+    """Read the voice-over back with Whisper (the brand name as hotword, as /transcribe takes hotwords) and compare it with the script by the
+    /transcribe rule: True/False; a miss logs what was heard. None when Whisper itself failed (logged): the read-back is then skipped."""
+    try:
+        brand = _rulebook_brand()
+        with RENDER_SLOTS:
+            heard = whisper.text(str(wav), hotwords=brand, language=LANG_CODES[lang])
+    except Exception as e:
+        logging.getLogger("uvicorn.error").warning("voice read-back skipped, run %s %s: %s: %s", run_id, lang, type(e).__name__, str(e)[:200])
+        return None
+    wer, miss = _script_miss(script, heard, lang, brand)
     if miss:
         logging.getLogger("uvicorn.error").warning("voice read-back miss, run %s %s, wer %.2f: heard %r", run_id, lang, wer, heard)
     return miss is None
@@ -798,12 +804,13 @@ def fit(req: FitIn):
     with tempfile.TemporaryDirectory() as tmp:
         vo = _voice_for(req.run_id, req.version, req.vo_text, req.voice, run_dir, Path(tmp), log)
         if req.voice != "stub":
-            readback = "ok" if _heard_ok(vo, req.vo_text, lang, req.run_id) else "miss"
+            first_ok = _heard_ok(vo, req.vo_text, lang, req.run_id)
+            readback = "skipped" if first_ok is None else ("ok" if first_ok else "miss")
             if readback == "miss":                    # one retake with another seed; if it reads back, it is the line's voice-over
                 first = _chosen_seed(run_dir, req.vo_text, lang)
                 seed = RETAKE_SEED if first != RETAKE_SEED else voice.PARAMS["seed"]
                 retake = _voice_for(req.run_id, req.version, req.vo_text, req.voice, run_dir, Path(tmp), {}, seed=seed)
-                if _heard_ok(retake, req.vo_text, lang, req.run_id):
+                if _heard_ok(retake, req.vo_text, lang, req.run_id):    # a Whisper failure here counts as no pass: keep the first take
                     _choose_seed(run_dir, req.vo_text, lang, seed)
                     vo, readback = retake, "retake"
         vo_s = ffmpeg.duration(vo)

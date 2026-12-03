@@ -1545,3 +1545,19 @@ def test_fit_readback_skipped_for_the_stub_voice(env, monkeypatch):
 
     monkeypatch.setattr(whisper, "text", no_whisper)
     assert _fit(env, voice="stub")["readback"] == "skipped" and env["speak"] == []
+
+
+def test_fit_survives_a_whisper_failure(env, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("CUDA out of memory")
+
+    monkeypatch.setattr(whisper, "text", boom)
+    r = env["client"].post("/fit", json={"run_id": "r1", "version": "H1_6S_1X1", "vo_text": "Sleep better tonight."})
+    assert r.status_code == 200 and r.json()["readback"] == "skipped" and len(env["speak"]) == 1
+
+
+def test_fit_readback_passes_the_brand_as_hotword(env, monkeypatch):
+    got = []
+    monkeypatch.setattr(whisper, "text", lambda p, **kw: got.append(kw) or "sleep better tonight")
+    assert env["client"].post("/fit", json={"run_id": "r1", "version": "H1_6S_1X1", "vo_text": "Sleep better tonight."}).json()["readback"] == "ok"
+    assert got[0]["hotwords"] == env["server"]._rulebook_brand() and got[0]["language"] == "en"
