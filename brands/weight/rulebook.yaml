@@ -21,7 +21,8 @@ banned_words: [cure, cures, treat insomnia, guaranteed, guarantee, clinically pr
                treat, treats, treatment, before/after, price, prices, $, today only, hurry, act now, last chance, "%",
                ozempic, wegovy, mounjaro, saxenda, semaglutide, tirzepatide, glp-1, glp1, jab, shot, injection,
                weight-loss injection, weight loss injection, kilos, kg, lose weight fast, fast, easy,
-               transformation, slim, skinny, diet pill, diet pills]
+               transformation, slim, skinny, diet pill, diet pills,
+               doctor, doctors, physician, physicians, today]   # the claims say clinician; "today" reads as urgency
 banned_media:
   - "pills, packets, bottles, injection pens, pharmacy bags or prescription paper"
   - "white coats or stethoscopes used as endorsement"
@@ -40,10 +41,10 @@ tone: "calm, warm, plain; the viewer is capable, never ashamed or frightened; no
 markets:
   DE:
     disclaimer: "Eine medizinische Fachperson prüft jede Anfrage. Betreuungspläne unterscheiden sich von Person zu Person."
-    banned: [abnehmspritze, spritze, abnehmen in, schnell abnehmen, vorher nachher, kilo, kilos, abnehmspritzen]
+    banned: [arzt, ärztin, ärzte, ärztinnen, abnehmspritze, spritze, abnehmen in, schnell abnehmen, vorher nachher, kilo, kilos, abnehmspritzen]
   JA:
     disclaimer: "すべてのご相談は医療者が確認します。ケアプランは人によって異なります。"
-    banned: [痩せる注射, 注射, ダイエット注射, オゼンピック, ウゴービ, マンジャロ, 痩せ薬, ビフォーアフター, キロ, すぐ痩せる]
+    banned: [医師, お医者, ドクター, 痩せる注射, 注射, ダイエット注射, オゼンピック, ウゴービ, マンジャロ, 痩せ薬, ビフォーアフター, キロ, すぐ痩せる]
   ES:
     disclaimer: "Un profesional sanitario valora cada solicitud. Los planes de cuidados varían de una persona a otra."
-    banned: [inyección para adelgazar, inyección, pinchazo, adelgazar rápido, antes y después, kilos]
+    banned: [médico, médica, médicos, médicas, doctora, doctoras, inyección para adelgazar, inyección, pinchazo, adelgazar rápido, antes y después, kilos]

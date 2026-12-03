@@ -157,3 +157,15 @@ def test_weight_disclaimers_pass_their_own_lists():
     assert hard_hits("lose 20 % in a month", rb, "EN")
     assert hard_hits("lose 20% in a month", rb, "EN")
     assert hard_hits("Abnehmspritzen", rb, "DE") and hard_hits("zehn Kilos", rb, "DE")
+
+
+def test_weight_markets_say_clinician_never_doctor():
+    # dry run 108: JA lines said 医師 and ES lines "médico" while their back-translations said "clinician"
+    rb = rulebook.load(Path(__file__).resolve().parent.parent / "brands/weight/rulebook.yaml")
+    assert rulebook.hard_hits("Talk to a doctor from home", rb, "EN") == ["doctor"]
+    assert rulebook.hard_hits("Sprich mit einer Ärztin von zu Hause", rb, "DE") == ["ärztin"]
+    assert rulebook.hard_hits("自宅から医師に相談", rb, "JA") == ["医師"]
+    assert rulebook.hard_hits("Habla con un médico desde casa", rb, "ES") == ["médico"]
+    assert rulebook.hard_hits("Start your plan today", rb, "EN") == ["today"]
+    for lang in ("DE", "JA", "ES"):
+        assert rulebook.hard_hits(rulebook.disclaimer_for(rb, lang), rb, lang) == []

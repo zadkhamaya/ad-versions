@@ -28,6 +28,7 @@ const throws = async (p) => { try { await p; return ''; } catch (e) { return e.m
   ok(Object.keys(props).join() === 'DE,JA', 'schema asks for DE and JA only');
   ok(r.body.messages[1].content.includes('Support for your weight, from home.'), 'the 15 s lines are in the prompt');
   ok(r.skip === false, 'not skipped with markets');
+  ok(/never a doctor or physician \(Arzt, 医師, médico\)/.test(r.body.messages[1].content), 'the prompt keeps clinician, never doctor (dry run 108: 医師, médico)');
   r = (await run(wf, 'Markets: prompt', { nodes: { 'Compliance: apply 2': { ...S, markets: ['en-AU'] } } }))[0].json;
   ok(r.skip === true, 'English only: the stage is skipped');
   // Markets: validate
