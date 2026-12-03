@@ -406,8 +406,9 @@ def _env_int(name, default):
         return default
 
 
-def _grade(segs, source, edit, log):
-    """Set each b-roll segment's grade from the source segment before it; log the colour distance before and after."""
+def _grade(segs, source, edit, log, fmt):
+    """Set each b-roll segment's grade from the source segment before it; log the colour distance before and after.
+    The clip is measured on the part the format shows (1X1 keeps the centre square of the wide clip): the grade is applied after that crop."""
     cfg = edit["broll_match"]
     graded, refs = [], {}
     for i, s in enumerate(segs):
@@ -416,7 +417,7 @@ def _grade(segs, source, edit, log):
             continue
         prev = next((p for p in reversed(segs[:i]) if p.kind == "src"), None) or next(p for p in segs if p.kind == "src")
         ref = match.stats(source, prev.start, prev.dur)
-        clip = match.stats(s.path, 0.0, min(s.dur, ffmpeg.duration(s.path)))
+        clip = match.stats(s.path, 0.0, min(s.dur, ffmpeg.duration(s.path)), crop=ffmpeg.crop_filter(*ffmpeg._size(s.path), fmt, s.face))
         graded.append(dataclasses.replace(s, grade=match.transfer_filter(clip, ref, cfg["grain"], cfg["sharpen"])))
         refs[s.slot] = ref
         log["broll_match"][s.slot] = {"before": match.distance(clip, ref), "after": None}
@@ -593,7 +594,7 @@ def _render(req: RenderIn, prepared, run_dir: Path, work: Path, out_path: Path, 
     segs = _resolve_auto(segs, {b.name: b for b in req.beats}, source, run_dir, fmt, log)
     log["segments"] = [{"kind": s.kind, "slot": s.slot, "start": round(s.start, 3), "dur": round(s.dur, 4)} for s in segs]
     log["broll_match"] = {}
-    segs, refs, max_diff = _grade(segs, str(source), edit, log)
+    segs, refs, max_diff = _grade(segs, str(source), edit, log, fmt)
 
     lang = naming.version_lang(req.version)
     log["lang"] = lang

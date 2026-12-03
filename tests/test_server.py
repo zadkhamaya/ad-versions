@@ -196,6 +196,22 @@ def test_a_bad_match_adds_the_reason(env, monkeypatch):
     assert log["broll_match"]["slot1"]["after"] > 12 and "b-roll colour" in log["reasons"]
 
 
+@needs_all
+def test_a_square_cutaway_is_graded_on_the_part_it_shows(env):
+    # 1X1 shows the centre 768 px of the 1344x768 clip; a grade measured on the whole clip missed that square
+    # (dry run 106: H1_30S_1X1 and H2_30S_1X1 failed "b-roll colour" at 12.5 while 9X16 and 16X9 sat near 2)
+    run = env["run"]
+    _colour_source(run / "source.mp4", "0x1c2a3a")
+    ff("-f", "lavfi", "-i", "color=c=0xb08850:s=1344x768:d=3:r=24",
+       "-vf", "drawbox=x=0:y=0:w=288:h=768:c=white:t=fill,drawbox=x=1056:y=0:w=288:h=768:c=white:t=fill,noise=alls=12:allf=t",
+       "-c:v", "libx264", "-pix_fmt", "yuv420p", str(run / "broll" / "H1A_1344x768.mp4"))
+    r = env["client"].post("/render", json=body("H1_15S_1X1"))
+    assert r.status_code == 200, r.text
+    m = r.json()["log"]["broll_match"]["slot1"]
+    assert m["after"] <= 12, m
+    assert "b-roll colour" not in r.json()["log"]["reasons"]
+
+
 def test_broll_size_follows_the_format_and_grade_follows_the_previous_source_beat(env, monkeypatch):
     seen = {}
 

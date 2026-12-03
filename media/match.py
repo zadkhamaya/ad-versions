@@ -21,15 +21,19 @@ def _size(path):
     return int(w), int(h)
 
 
-def stats(path, start=0.0, dur=None, n=8) -> dict:
-    """Per-channel mean and spread over n frames sampled evenly in [start, start+dur), read as rgb24 at 160 px wide."""
+def stats(path, start=0.0, dur=None, n=8, crop=None) -> dict:
+    """Per-channel mean and spread over n frames sampled evenly in [start, start+dur), read as rgb24 at 160 px wide.
+    `crop` (an ffmpeg filter, e.g. the render's crop for a format) measures only the part of the frame it keeps."""
     path = str(path)
     if dur is None:
         dur = max(_duration(path) - start, 0.04)
-    w, h = _size(path)
-    sh = int(round(h * WIDTH / w / 2) * 2)
+    if crop:
+        vf = f"{crop},fps={n}/{dur:.3f},scale={WIDTH}:-2"
+    else:
+        w, h = _size(path)
+        vf = f"fps={n}/{dur:.3f},scale={WIDTH}:{int(round(h * WIDTH / w / 2) * 2)}"
     cmd = ["ffmpeg", "-v", "error", "-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", path,
-           "-vf", f"fps={n}/{dur:.3f},scale={WIDTH}:{sh}", "-frames:v", str(n), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+           "-vf", vf, "-frames:v", str(n), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     raw = subprocess.run(cmd, capture_output=True, check=True).stdout
     px = np.frombuffer(raw, np.uint8).reshape(-1, 3).astype(np.float64)
     if not len(px):
