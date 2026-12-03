@@ -233,7 +233,9 @@ Answer: `{"folder": "runs/r1"}`. A `run_id` outside letters, digits, `-`, `_` (1
 ## GET /rulebook, GET /edit, POST /lint
 
 - `GET /rulebook` returns the brand rulebook: `brand`, `disclaimer`, `claims`, `shots`, `banned_words`, `banned_media`,
-  `look_fallback`, `tone`. n8n pastes these into the script prompts.
+  `look_fallback`, `tone`, `category`, `markets` (per language: `banned`, `disclaimer`) and `brand_dir`, the `BRAND_DIR` it was
+  read from (`brand` when unset). n8n pastes these into the script prompts, and stops a run whose form Brand folder is not
+  `brand_dir` or whose ticked market has no disclaimer.
 - `GET /edit` returns `config/edit.yaml`: `endcard_s`, `cutaway_s`, `broll_match` and, per hook, the beats and b-roll slots of
   each length. JSON keys are strings, so the lengths come as `"6"`, `"15"`, `"30"`.
 - `POST /lint` checks texts against the banned words (whole words, a phrase matches across spaces, line breaks and hyphens):
