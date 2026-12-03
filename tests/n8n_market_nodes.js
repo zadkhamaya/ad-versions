@@ -149,6 +149,18 @@ const throws = async (p) => { try { await p; return ''; } catch (e) { return e.m
   fr = (await run(wf, 'Fit: result 2', { nodes: { 'Fit: loop 2': loopItem }, input: { error: { message: 'timeout of 900000ms exceeded' } } })).json;
   ok(fr.fit.verdict === 'error' && /timeout/.test(fr.fit.error), 'a timeout (continueRegularOutput error item) becomes an error verdict');
   for (const nm of ['Fit: POST /fit', 'Fit: POST /fit 2']) ok(wf.nodes.find((n) => n.name === nm).onError === 'continueRegularOutput', nm + ' continues on error');
+  // QA: merge reads the end card back ignoring case, spacing and punctuation: a Japanese end card wraps mid-word and the
+  // read-back keeps the line break as a space ("ケアプ ラン", dry run 107); a wrong character still fails
+  const JA_DISC = 'すべてのご相談は医療者が確認します。ケアプランは人によって異なります。';
+  const qaItem = { version: 'H1_15S_9X16_JA', hook: 'H1', length_s: 15, fmt: '9X16', lang: 'JA', market: 'ja-JP', line: 'x', back: 'y', disclaimer: JA_DISC,
+    render: { reasons: [], file: 'runs/r1/renders/H1_15S_9X16_JA.mp4', log: {} }, check: { passed: true, reasons: [], measured: {} },
+    transcribe: { passed: true, reasons: [], wer: 0, banned: [], text: '' }, end_card: { file: 'f.jpg' } };
+  const readAs = async (t) => (await run(wf, 'QA: merge', { nodes: { 'QA: vision prompt': qaItem, 'Run: state for 12b': { disclaimer: 'English' } },
+    input: { choices: [{ message: { content: JSON.stringify({ text: t }) } }] } })).json;
+  ok((await readAs('すべてのご相談は医療者が確認します。ケアプ ランは人によって異なります。')).qa.passed, 'a JA end card read back with a line-break space matches');
+  ok(!(await readAs('すべてのご相談は医師が確認します。ケアプランは人によって異なります。')).qa.passed, 'a JA end card with another word fails');
+  qaItem.disclaimer = 'A clinician assesses every request. Care plans differ from person to person.';
+  ok((await readAs('a clinician assesses every request care plans differ from person to person')).qa.passed, 'EN: case and punctuation ignored');
   const names = new Set(wf.nodes.map((n) => n.name));
   ok(Object.entries(wf.connections).every(([k, v]) => names.has(k) && v.main.every((o) => o.every((t) => names.has(t.node)))), 'every connection points at a node');
   process.exit(fails ? 1 : 0);
