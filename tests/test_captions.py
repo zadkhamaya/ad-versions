@@ -153,7 +153,8 @@ def test_from_script_japanese_timings_never_overlap():
     assert all(b[0] >= a[1] for a, b in zip(ev, ev[1:]))
 
 
-def test_from_script_japanese_tokenless_unit_joins_without_space():
+def test_from_script_japanese_tokenless_unit_joins_without_space(monkeypatch):
+    monkeypatch.setattr(captions, "units", lambda script, lang="EN": ["体重と", "。", "健康の"])
     heard = [{"w": "体重と", "start": 0.0, "end": 0.5}, {"w": "健康の", "start": 0.5, "end": 1.0}]
-    words, _ = captions.from_script("体重と健康の。。。", heard, lang="JA")
-    assert all(" " not in w["w"] for w in words)
+    words, _ = captions.from_script("x", heard, lang="JA")
+    assert [w["w"] for w in words] == ["体重と。", "健康の"]

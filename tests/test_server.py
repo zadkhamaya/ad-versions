@@ -1407,15 +1407,58 @@ def test_version_outside_the_market_matrix_is_422(env):
     assert c.post("/transcribe", json={"file": "runs/r1/source.mp4", "version": "H1_30S_9X16_JA"}).status_code == 422
 
 
-def test_render_tempo_speeds_up_a_slightly_long_voice(env, monkeypatch):
+def _tempo_env(env, monkeypatch, vo_s):
+    """vo_s for the cached voice file, 4.4 s for the sped-up one; records whisper's kwargs and wav, finish's voice file and atempo."""
     server = env["server"]
     real = server.ffmpeg.duration
-    monkeypatch.setattr(server.ffmpeg, "duration", lambda p: 4.4 if str(p).endswith("vo_tempo.wav") else 4.8 if str(p).endswith(".wav") else real(p))   # 4.5 s before the card
+    monkeypatch.setattr(server.ffmpeg, "duration",
+                        lambda p: 4.4 if str(p).endswith("vo_tempo.wav") else vo_s if str(p).endswith(".wav") else real(p))
+    seen = {"words": [], "atempo": [], "finish": []}
+    monkeypatch.setattr(whisper, "words", lambda wav, **kw: seen["words"].append((str(wav), kw)) or WORDS)
+    real_run, real_finish = server.subprocess.run, server.ffmpeg.finish
+
+    def run(cmd, *a, **k):
+        if "-filter:a" in cmd:
+            seen["atempo"].append(float(cmd[cmd.index("-filter:a") + 1].split("=")[1]))
+        return real_run(cmd, *a, **k)
+
+    def finish(picture, vo, *a, **k):
+        seen["finish"].append(str(vo))
+        return real_finish(picture, vo, *a, **k)
+
+    monkeypatch.setattr(server.subprocess, "run", run)
+    monkeypatch.setattr(server.ffmpeg, "finish", finish)
+    return seen
+
+
+def test_render_tempo_speeds_up_a_slightly_long_voice(env, monkeypatch):
+    seen = _tempo_env(env, monkeypatch, 4.8)                  # 4.5 s before the card
     r = env["client"].post("/render", json=body("H1_6S_1X1"))
     assert r.status_code == 200, r.text
     log = r.json()["log"]
     assert abs(log["vo_tempo"] - 4.8 / 4.5) < 1e-3
     assert not any("longer than" in x for x in log["reasons"])
+    assert seen["atempo"] == [pytest.approx(4.8 / 4.5 * 1.005, abs=1e-5)]
+    assert seen["words"][0][0].endswith("vo_tempo.wav") and seen["finish"][0].endswith("vo_tempo.wav")
+
+
+def test_render_tempo_is_capped_at_the_maximum(env, monkeypatch):
+    seen = _tempo_env(env, monkeypatch, 4.86)                 # exactly 1.08 of the 4.5 s
+    r = env["client"].post("/render", json=body("H1_6S_1X1"))
+    assert r.status_code == 200, r.text
+    assert seen["atempo"] and seen["atempo"][0] <= env["server"].MAX_TEMPO
+    assert not any("longer than" in x for x in r.json()["log"]["reasons"])
+
+
+def test_whisper_gets_the_versions_language(env, monkeypatch):
+    got = []
+    monkeypatch.setattr(whisper, "words", lambda wav, **kw: got.append(("words", kw.get("language"))) or WORDS)
+    monkeypatch.setattr(whisper, "text", lambda p, **kw: got.append(("text", kw.get("language"))) or "sleep better tonight")
+    c = env["client"]
+    assert c.post("/render", json=body("H1_15S_1X1_DE", vo_text="Besser schlafen.")).status_code == 200
+    assert c.post("/transcribe", json={"file": "runs/r1/source.mp4", "version": "H1_15S_9X16_DE"}).status_code == 200
+    assert c.post("/transcribe", json={"file": "runs/r1/source.mp4"}).status_code == 200
+    assert got == [("words", "de"), ("text", "de"), ("text", "en")]
 
 
 def test_sheet_takes_30(env):

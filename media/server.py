@@ -4,6 +4,7 @@ Every path in a request is relative to DATA_ROOT (default /data) and must resolv
 (else 400). A render failure is HTTP 500 with {"error", "log"} so n8n's error branch catches it; the server itself never dies.
 """
 import dataclasses
+import functools
 import hashlib
 import json
 import os
@@ -17,6 +18,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal, Optional, Union
 
+import yaml
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -30,12 +32,21 @@ MAX_TEMPO = 1.08
 
 ROOT = Path(__file__).resolve().parent.parent
 
+@functools.lru_cache(maxsize=1)
+def _market_ids() -> frozenset:
+    path = ROOT / "config" / "markets.yaml"
+    try:
+        cfg = naming.load_markets(path)
+        return frozenset(naming.market_matrix(cfg, list(naming.MARKETS)))
+    except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as e:
+        raise RuntimeError(f"cannot read the market matrix from {path.name}: {type(e).__name__}: {e}") from None
+
+
 def _known_version(v: str) -> str:
     """A version id must be one the markets config builds (e.g. H1_6S_9X16_DE is not): ValueError -> 422 with the reason."""
     hook, length_s, fmt = naming.parse_version(v)
     lang = naming.version_lang(v)
-    cfg = naming.load_markets(ROOT / "config" / "markets.yaml")
-    if (hook, length_s, fmt, lang) not in naming.market_matrix(cfg, list(naming.MARKETS)):
+    if (hook, length_s, fmt, lang) not in _market_ids():
         raise ValueError(f"version {v!r} is not in the version matrix of its market ({lang})")
     return v
 
@@ -572,7 +583,7 @@ def _render(req: RenderIn, prepared, run_dir: Path, work: Path, out_path: Path, 
     ratio = log["vo_s"] / before_card
     if 1.0 < ratio <= MAX_TEMPO:               # a little over: speed the voice up rather than cut its last word
         fast = work / "vo_tempo.wav"
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(vo), "-filter:a", f"atempo={ratio * 1.005:.5f}", str(fast)],
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(vo), "-filter:a", f"atempo={min(ratio * 1.005, MAX_TEMPO):.5f}", str(fast)],
                        check=True, capture_output=True)
         vo = fast
         log["vo_tempo"] = round(ratio, 4)
