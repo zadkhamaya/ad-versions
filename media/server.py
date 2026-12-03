@@ -711,6 +711,11 @@ def get_rulebook():
     return dataclasses.asdict(_rulebook())
 
 
+@app.get("/markets")
+def get_markets():
+    return naming.load_markets(ROOT / "config" / "markets.yaml")
+
+
 @app.get("/edit")
 def get_edit():
     """config/edit.yaml as JSON (the lengths 6/15/30 come as the strings "6"/"15"/"30", JSON keys being strings)."""
