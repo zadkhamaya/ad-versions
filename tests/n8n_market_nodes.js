@@ -39,12 +39,19 @@ const throws = async (p) => { try { await p; return ''; } catch (e) { return e.m
           H2: { line: '自宅から専門家に相談。', back: 'Talk to an expert from home.' } } } }) } }], usage: { cost: 0.001 } };
   const P = (await run(wf, 'Markets: prompt', { nodes: { 'Compliance: apply 2': S } }))[0].json;
   r = (await run(wf, 'Markets: validate', { nodes: { 'Markets: prompt': P }, input: llm }))[0].json;
-  ok(r.lint_body.texts.length === 4 && r.lint_body.langs.join() === 'DE,DE,JA,JA', 'lint body per language');
+  ok(r.lint_body.texts.length === 8 && r.lint_body.langs.join() === 'DE,DE,JA,JA,EN,EN,EN,EN', 'lint body: each line in its language, then each back-translation in English');
+  ok(r.lint_body.texts[5] === 'Talk to us.' && r.lint_body.voice.join() === 'true,true,true,true,false,false,false,false', 'back-translations follow the lines, not spoken');
   ok(r.market_notes.some((n) => n.includes('DE H2') && n.includes('brackets')), 'a line with brackets is noted');
   // Markets: judge prompt
   const J = (await run(wf, 'Markets: judge prompt', { nodes: { 'Markets: validate': r }, input: { hits: [[], ['bitte'], [], []] } }))[0].json;
   ok(J.body.messages[1].content.includes('DE:H2') && J.body.messages[1].content.includes('Talk to us.') && J.body.messages[1].content.includes('bitte'), 'judge prompt has id, back-translation and hits');
   ok(Object.keys(J.body.response_format.json_schema.schema.properties).join() === 'DE:H1,DE:H2,JA:H1,JA:H2', 'judge schema keyed by market id');
+  // a banned word in a back-translation (English list) counts against its line (review 12-03: the backs were never linted)
+  const JB = (await run(wf, 'Markets: judge prompt', { nodes: { 'Markets: validate': r }, input: { hits: [[], [], [], [], [], ['medication'], [], []] } }))[0].json;
+  ok(/DE:H2 \[DE voice-over line\] HARD WORD LIST HIT: medication \(in the back-translation\)/.test(JB.body.messages[1].content), 'judge is told about a back-translation hit');
+  const fb = (await run(wf, 'Markets: apply', { nodes: { 'Markets: validate': r, 'Markets: lint (POST /lint)': { hits: [[], [], [], [], [], [], ['prescription'], []] } },
+    input: { judge: { 'DE:H1': { ok: true, rewrite: '' }, 'DE:H2': { ok: true, rewrite: '' }, 'JA:H1': { ok: true, rewrite: '' }, 'JA:H2': { ok: true, rewrite: '' } } } }))[0].json;
+  ok(!fb.market_lines.JA.H1 && fb.market_notes.some((n) => n.startsWith('JA H1 dropped') && n.includes('prescription')), 'a back-translation hit with no rewrite drops the line');
   // Markets: apply (after judge): a failing line takes its rewrite, a rewrite that still hits is dropped
   const V = { judge: { 'DE:H1': { ok: true, rewrite: '' }, 'DE:H2': { ok: false, rewrite: 'Sprich mit uns.' },
     'JA:H1': { ok: true, rewrite: '' }, 'JA:H2': { ok: false, rewrite: '痩せる注射の相談。' } } };
@@ -131,6 +138,13 @@ const throws = async (p) => { try { await p; return ''; } catch (e) { return e.m
   ok(rc.length === 1 && rc[0].json.body.version === 'H1_6S_9X16' && rc[0].json.carry.hooks[0].lines['6'] === 'short a', 'clean rewrite goes to /fit again');
   const rh = await run(wf, 'Fit: recheck list', { nodes: { 'Fit: shorten apply': sa }, input: { hits: [['bad']] } });
   ok(rh.length === 1 && rh[0].json.empty === true && rh[0].json.carry.dropped_lines.some((d) => d.hook === 'H1' && /bad/.test(d.reason)) && !rh[0].json.carry.hooks[0].lines['6'], 'a rewrite that hits the word list is dropped; one marker item keeps the flow alive');
+  // a shortened market line brings a new back-translation: it is linted in English and a hit drops the line
+  const SPM = { run_id: 'r1', voice_mode: 'stub', llm_usd: 0, hooks: [], dropped_lines: [], market_lines: { DE: { H1: { line: 'eine lange Zeile hier', back: 'a long line here' } } },
+    fit_long: [{ lang: 'DE', hook: 'H1', length_s: 15, line: 'eine lange Zeile hier', ratio: 1.2 }] };
+  const sm = (await run(wf, 'Fit: shorten apply', { nodes: { 'Fit: shorten prompt': SPM }, input: { choices: [{ message: { content: JSON.stringify({ 'DE:H1:15': { line: 'kurz', back: 'short, with medication' } }) } }] } }))[0].json;
+  ok(sm.lint_body.texts.join('|') === 'kurz|short, with medication' && sm.lint_body.langs.join() === 'DE,EN' && sm.lint_back_of.join() === '0', 'the new back-translation goes to lint in English');
+  const rm = await run(wf, 'Fit: recheck list', { nodes: { 'Fit: shorten apply': sm }, input: { hits: [[], ['medication']] } });
+  ok(rm.length === 1 && rm[0].json.empty === true && !rm[0].json.carry.market_lines.DE.H1 && rm[0].json.carry.dropped_lines.some((d) => /medication/.test(d.reason)), 'a back-translation hit drops the shortened line');
   const fin = (await run(wf, 'Fit: final', { nodes: { 'Fit: shorten apply': sa, 'Markets: get matrix': M }, inputs: [{ ...rc[0].json, fit: { verdict: 'long', ratio: 1.2 } }] }))[0].json;
   ok(fin.dropped_lines.some((d) => d.hook === 'H1' && d.reason === 'voice-over 1.2x its slot after one shorter rewrite') && !fin.hooks[0].lines['6'] && !('carry' in fin) && !('lint_body' in fin) && !('fit_long' in fin), 'still long after the rewrite: dropped, scratch removed');
   const fin2 = (await run(wf, 'Fit: final', { nodes: { 'Fit: shorten apply': sa, 'Markets: get matrix': M }, inputs: [{ ...rc[0].json, fit: { verdict: 'fits', ratio: 0.9, readback: 'ok' } }] }))[0].json;
