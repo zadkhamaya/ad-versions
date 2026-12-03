@@ -2,7 +2,8 @@
    Light: Canvas White ground, White cards, Ultra Blue ink, Latent Indigo secondary text, one Signal Pink port
    (the hero button). Light only: Ultra Blue is kept for the header and footer bands (Geoff 11-24).
    No borders (inset edges), capsule buttons, 28/18px containers. Fonts self-hosted, no outside requests.
-   Layout 11-30 (Impeccable critique): walkthrough in the hero (two thirds of the width, Geoff's pick B), the versions straight after it, 12 renders folded. */
+   Layout 11-30 (Impeccable critique): walkthrough in the hero (two thirds of the width, Geoff's pick B), the versions straight after it, 12 renders folded.
+   12-03: run 2 (four markets) leads; the first run follows as its own part, its section heads one level down (h3.sec, h4). */
 @font-face { font-family: "Unbounded"; font-weight: 200 900; font-display: swap; src: url(fonts/unbounded.woff2) format("woff2"); }
 @font-face { font-family: "Plus Jakarta Sans"; font-weight: 200 800; font-display: swap; src: url(fonts/plus-jakarta-sans.woff2) format("woff2"); }
 @font-face { font-family: "Martian Mono"; font-weight: 500; font-display: swap; src: url(fonts/martian-mono-500.woff2) format("woff2"); }
@@ -86,8 +87,9 @@ h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(2.1rem
 
 /* sections */
 section { padding: 72px 0 80px; border-top: 1px solid var(--divider); scroll-margin-top: 8px; }
-h2 { font-family: var(--font-display); font-weight: 500; font-size: clamp(1.625rem, 2.7vw, 2.25rem); line-height: 1.1; letter-spacing: -0.01em; color: var(--ink); max-width: 860px; margin-bottom: 28px; text-wrap: balance; }
-h3 { font-family: var(--font-display); font-weight: 500; font-size: 22px; line-height: 1.25; color: var(--ink); margin: 44px 0 14px; }
+h2, h3.sec { font-family: var(--font-display); font-weight: 500; font-size: clamp(1.625rem, 2.7vw, 2.25rem); line-height: 1.1; letter-spacing: -0.01em; color: var(--ink); max-width: 860px; margin-bottom: 28px; text-wrap: balance; }
+h3, h4 { font-family: var(--font-display); font-weight: 500; font-size: 22px; line-height: 1.25; color: var(--ink); margin: 44px 0 14px; }
+h3.sec { margin: 0 0 28px; }
 p + p, p + ul, ul + p { margin-top: 14px; }
 .measure { max-width: 640px; }
 ul { padding-left: 22px; }
@@ -114,7 +116,7 @@ figcaption { margin-top: 12px; max-width: 72ch; font-size: 14px; line-height: 1.
 
 /* versions: one row per length, the three formats at one height */
 .hook { margin-top: 64px; }
-.hook h3 { margin: 0; }
+.hook h3, .hook h4 { margin: 0; }
 .hook-line { margin-top: 6px; max-width: 60ch; font-size: 17px; line-height: 1.5; color: var(--text); }
 .vids { display: grid; grid-template-columns: 0.5625fr 1fr 1.7778fr; gap: 22px; margin-top: 22px; align-items: start; }
 .vids + .vids { margin-top: 34px; }
@@ -140,7 +142,7 @@ details.more .hook { margin-top: 44px; }
 
 /* workflow: the canvas full width, then the steps in four phases, numbered through */
 .phases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 34px 28px; margin-top: 40px; counter-reset: step; }
-.phase h3 { margin: 0 0 10px; font-size: 18px; }
+.phase h3, .phase h4 { margin: 0 0 10px; font-size: 18px; }
 ol.steps { list-style: none; padding: 0; margin: 0; }
 ol.steps li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 10px; margin: 0; padding: 12px 0; border-top: 1px solid var(--divider); counter-increment: step;
               font-size: 15px; line-height: 1.5; }
@@ -195,7 +197,7 @@ tbody tr:last-child td { border-bottom: 0; }
 /* built */
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 6px; max-width: 1080px; }
 .pair > div { padding: 22px 26px 18px; border-radius: 28px; background: var(--card); }
-.pair h3 { margin-top: 0; font-size: 19px; }
+.pair h3, .pair h4 { margin-top: 0; font-size: 19px; }
 .pair ul { font-size: 15px; line-height: 1.45; }
 .updated { margin-top: 34px; }
 
@@ -292,6 +294,109 @@ footer { margin-top: 24px; }
 @media (max-width: 420px) {
   .page > span::before { display: none; }
   .brand { font-size: 17px; }
+}
+
+/* ---- run 2: four markets ---- */
+:lang(ja) { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", var(--font-text); }
+.facts.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* market tabs (built by the page script; without it the four markets stack, each under its own heading) */
+.tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 44px; }
+.tab { display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 24px; border: 0; border-radius: 999px; background: transparent; box-shadow: var(--edge-ink);
+       color: var(--ink); font: 600 16px/1 var(--font-text); cursor: pointer; transition: background-color .2s ease-out, color .2s ease-out; }
+.tab .n { font: var(--label); letter-spacing: .06em; color: var(--text-3); font-variant-numeric: tabular-nums; transition: color .2s ease-out; }
+.tab:hover { background: var(--white); }
+.tab[aria-selected="true"] { background: var(--blue); color: var(--canvas); box-shadow: none; cursor: default; }
+.tab[aria-selected="true"] .n { color: rgba(243, 238, 232, .8); }
+.market > .mk { margin: 64px 0 0; }
+.market .lead { margin-top: 10px; max-width: 64ch; font-size: 15px; line-height: 1.5; color: var(--text-3); }
+/* the other markets: both hooks side by side, each in 9:16 and 1:1 at the English rows' height */
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 44px; }
+.duo > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; }   /* both hooks' videos start on one line */
+.vids.two { grid-template-columns: 0.5625fr 1fr; }
+
+/* back-translation: the market line beside its English, the word that carries the rule marked in both */
+.bt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 28px; max-width: 1080px; }
+.bt > div { padding: 24px 28px 28px; border-radius: 28px; background: var(--card); }
+.bt .lbl, .term .lbl { display: block; margin-bottom: 12px; font: var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.bt p { font-size: 19px; line-height: 1.65; color: var(--text); }
+mark { padding: 0 .15em; border-radius: 4px; background: var(--sel-bg); color: var(--ink); font-weight: 600; }
+.terms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; max-width: 1080px; }
+.term { padding: 20px 24px 22px; border-radius: 28px; background: var(--card); }
+.term .say { display: block; font: 500 20px/1.3 var(--font-display); letter-spacing: -0.01em; color: var(--ink); }
+.term .say:lang(ja) { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif; font-weight: 600; }
+.term .never { display: block; margin-top: 10px; font-size: 14px; line-height: 1.45; color: var(--text-3); }
+
+/* the guardrails page, one card with its link */
+.callout { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 22px 48px; margin-top: 44px; padding: 30px 36px; border-radius: 28px;
+           background: var(--card); max-width: 1080px; }
+.callout h3 { margin: 0 0 8px; }
+.callout p { max-width: 62ch; font-size: 15px; line-height: 1.5; }
+
+/* run report: the per-market table stays a table at every width */
+.nums th.r, .nums td.r { text-align: right; font-variant-numeric: tabular-nums; }
+.nums td:first-child { font-weight: 600; color: var(--ink); }
+.nums tfoot td { border-top: 1.5px solid var(--divider); border-bottom: 0; font-weight: 700; color: var(--text); }
+.nums tfoot td:first-child { color: var(--text); }
+.split2.report2 { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
+.tg { max-width: 430px; }
+.tg .frame { border-radius: 28px; background: var(--indigo); }
+.t-write { background: rgba(0, 51, 255, .2); }
+.t-wait { background: rgba(25, 18, 61, .16); }
+
+/* the source footage: six beats, each credited under its frame */
+.six { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 14px; }
+.six img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 18px; background: var(--indigo); }
+.six figcaption { margin-top: 8px; font-size: 13px; }
+.six figcaption b { font-weight: 600; color: var(--text); }
+
+/* the first run: its own part under a heavier rule */
+section.part { border-top: 2px solid var(--blue); padding-top: 88px; }
+.part .hero { padding-top: 0; padding-bottom: 0; }
+.part-title .ln { display: block; text-wrap: balance; }
+.part-title { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.9rem, 2.4vw, 2.4rem); line-height: 1.08; letter-spacing: -0.03em; margin-bottom: 0; }
+
+@media (max-width: 1100px) {
+  .facts.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .terms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1000px) {
+  .duo { grid-template-columns: minmax(0, 1fr); }
+  .duo .vids.two { max-width: 640px; }
+  .split2.report2 { grid-template-columns: minmax(0, 1fr); }
+  .tg { max-width: 430px; }
+}
+@media (max-width: 900px) {
+  .nums { overflow-x: auto; padding: 8px 14px 14px; }
+  .nums table { display: table; }
+  .nums thead { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; display: table-header-group; }
+  .nums tbody { display: table-row-group; } .nums tfoot { display: table-footer-group; }
+  .nums tr { display: table-row; padding: 0; }
+  .nums td, .nums td:first-child, .nums td:last-child { display: table-cell; padding: 12px 8px; border-bottom: 1px solid var(--divider); }
+  .nums th { padding: 12px 8px; }
+  .nums tbody tr:last-child td { border-bottom: 0; }
+  .nums td:not(.f) + td::before { content: none; }
+  .callout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .facts.four { grid-template-columns: minmax(0, 1fr); }
+  .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 32px; gap: 8px; }
+  .tab { justify-content: center; min-height: 46px; padding: 0 12px; font-size: 15px; gap: 8px; }
+  .market > .mk { margin-top: 44px; }
+  .bt { grid-template-columns: minmax(0, 1fr); }
+  .bt > div { padding: 20px 20px 22px; }
+  .bt p { font-size: 17px; }
+  .terms { gap: 10px; }
+  .term { padding: 16px 16px 18px; border-radius: 20px; }
+  .term .say { font-size: 17px; }
+  .callout { padding: 24px 20px 26px; }
+  .six { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+  .nums { padding: 6px 10px 10px; }
+  .nums table { font-size: 13px; }
+  .nums th { letter-spacing: .03em; }
+  .nums td, .nums td:first-child, .nums td:last-child, .nums th { padding-left: 5px; padding-right: 5px; }
+  .six img { border-radius: 14px; }
+  section.part { padding-top: 56px; }
 }
 
 /* footer breakpoints (after the page's own) */

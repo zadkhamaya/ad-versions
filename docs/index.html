@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-The walkthrough video is assets/walkthrough.mp4.
+Run 2 (execution 109, four markets) leads; run 1 (run 99) follows as "First run". The walkthrough video is assets/walkthrough.mp4.
 -->
 <html lang="en">
 <head>
@@ -8,9 +8,9 @@ The walkthrough video is assets/walkthrough.mp4.
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#0033FF">
-<title>ad-versions: one brief, 18 ad versions</title>
-<meta name="description" content="A case study: an automated ad-production pipeline. One brief and one clip in, 18 checked, approved and packaged ad versions out, built with n8n, ComfyUI on a cloud GPU and a Python/ffmpeg media service.">
-<link rel="stylesheet" href="assets/style.css?v=foot2">
+<title>ad-versions: one brief, 30 ad versions in four languages</title>
+<meta name="description" content="A case study: an automated ad-production pipeline. One brief and one clip in, 30 checked, approved and packaged ad versions out in English, German, Japanese and Spanish, built with n8n, ComfyUI on a cloud GPU and a Python/ffmpeg media service.">
+<link rel="stylesheet" href="assets/style.css?v=run2">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the case study</a>
@@ -24,26 +24,316 @@ The walkthrough video is assets/walkthrough.mp4.
 <main id="main">
 <div class="wrap hero" id="top">
   <div class="hero-text">
-    <h1><span class="ln">One brief in.</span> <span class="ln">18 ad versions out.</span></h1>
-    <p class="lede">I built an automated ad-production pipeline. One brief and one video clip go in; 18 ad versions come out, checked against a health brand's advertising rules, approved by a person and packaged for upload.</p>
+    <h1><span class="ln">One brief in.</span> <span class="ln">30 versions out.</span> <span class="ln">Four languages.</span></h1>
+    <p class="lede">I built an automated ad-production pipeline. One brief and one video clip go in; ad versions come out in English, German, Japanese and Spanish, checked against each market&rsquo;s advertising rules, approved by a person and packaged for upload. This run made 30 for Merra, a fictional weight-health telehealth service.</p>
     <p class="links">
-      <a class="btn" href="#versions">See the 18 versions</a>
+      <a class="btn" href="#versions">See the 30 versions</a>
+      <a class="tlink" href="guardrails.html"><span>The <span class="nw">guardrails</span></span></a>
       <a class="tlink" href="https://github.com/zadkhamaya/ad-versions"><span>Repo: <span class="nw">github.com/zadkhamaya/ad-versions</span></span></a>
     </p>
   </div>
-  <figure class="hero-media" id="walkthrough">
-    <video class="player" controls preload="metadata" playsinline poster="assets/poster-walkthrough.jpg" src="assets/walkthrough.mp4" aria-label="80 second screen recording of a full run, brief to package"></video>
-    <figcaption>80 s walkthrough: the recorded run, brief to package, sped up where nothing happens. The clock in the corner shows real time.</figcaption>
+  <figure class="hero-media">
+    <video class="player" controls preload="metadata" playsinline poster="assets/poster-en-h1-30s-16x9.jpg" src="assets/en-h1-30s-16x9.mp4" aria-label="One of the 30 versions: English, hook 1, 30 seconds, 16:9"></video>
+    <figcaption>One of the 30: hook 1, 30 s, 16:9, in English for Australia.</figcaption>
   </figure>
-  <dl class="facts" aria-label="The recorded run in numbers">
-    <div><dt>Versions</dt><dd><b>18</b> 2 hooks &times; 3 lengths &times; 3 formats</dd></div>
-    <div><dt>Brief to package</dt><dd><b>82 min</b> human review included, 81 min machine time</dd></div>
+  <dl class="facts four" aria-label="The run in numbers">
+    <div><dt>Versions</dt><dd><b>30</b> 18 in English, 4 each in German, Japanese and Spanish</dd></div>
+    <div><dt>Passed QA and approved</dt><dd><b>30 of 30</b> approved by a reviewer on Telegram</dd></div>
+    <div><dt>Brief to package</dt><dd><b>128 min</b> human review included, 83 min machine time</dd></div>
     <div><dt>Cost per approved asset</dt><dd><b>$0.02</b> cloud GPU time and model calls</dd></div>
   </dl>
 </div>
 
 <section id="versions" aria-labelledby="h-versions"><div class="wrap">
-  <h2 id="h-versions">The 18 versions</h2>
+  <h2 id="h-versions">The 30 versions</h2>
+  <p class="measure">Two hooks from one brief. English gets the full set; German, Japanese and Spanish get both hooks at 15 s in 9:16 and 1:1. Every file follows one naming convention, for example <code>MERRA_<wbr>ONLINEWEIGHTHEALTHCARE_<wbr>H1_<wbr>15S_<wbr>9X16_<wbr>JA_<wbr>V01.mp4</code>.</p>
+  <div class="markets-tabs">
+  <div class="market" id="m-en" data-tab="English" data-n="18">
+    <h3 class="mk">English, for Australia</h3>
+    <p class="lead">18 versions: both hooks in three lengths (6, 15 and 30 s) and three formats (9:16, 1:1, 16:9). The 15 s versions are below; the 6 s and 30 s versions are folded under them.</p>
+    <div class="hook">
+      <h4>Hook 1</h4>
+      <p class="hook-line">&ldquo;With Merra, you can talk to a clinician from home. You also get dietitian and health-coach support for your everyday routines. And you have ongoing check-ins with your care team over time.&rdquo;</p>
+    </div>
+    <div class="vids">
+      <figure class="f9"><video class="v9" controls preload="none" playsinline poster="assets/poster-en-h1-15s-9x16.jpg" src="assets/en-h1-15s-9x16.mp4" aria-label="English, hook 1, 15 s, 9:16"></video><figcaption>15 s, 9:16</figcaption></figure>
+      <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-en-h1-15s-1x1.jpg" src="assets/en-h1-15s-1x1.mp4" aria-label="English, hook 1, 15 s, 1:1"></video><figcaption>15 s, 1:1</figcaption></figure>
+      <figure class="f16"><video class="v16" controls preload="none" playsinline poster="assets/poster-en-h1-15s-16x9.jpg" src="assets/en-h1-15s-16x9.mp4" aria-label="English, hook 1, 15 s, 16:9"></video><figcaption>15 s, 16:9</figcaption></figure>
+    </div>
+    <div class="hook">
+      <h4>Hook 2</h4>
+      <p class="hook-line">&ldquo;Merra gives you dietitian and health-coach support for everyday life. You can talk to a clinician from home whenever you are ready. And you have ongoing check-ins with your care team along the way.&rdquo;</p>
+    </div>
+    <div class="vids">
+      <figure class="f9"><video class="v9" controls preload="none" playsinline poster="assets/poster-en-h2-15s-9x16.jpg" src="assets/en-h2-15s-9x16.mp4" aria-label="English, hook 2, 15 s, 9:16"></video><figcaption>15 s, 9:16</figcaption></figure>
+      <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-en-h2-15s-1x1.jpg" src="assets/en-h2-15s-1x1.mp4" aria-label="English, hook 2, 15 s, 1:1"></video><figcaption>15 s, 1:1</figcaption></figure>
+      <figure class="f16"><video class="v16" controls preload="none" playsinline poster="assets/poster-en-h2-15s-16x9.jpg" src="assets/en-h2-15s-16x9.mp4" aria-label="English, hook 2, 15 s, 16:9"></video><figcaption>15 s, 16:9</figcaption></figure>
+    </div>
+    <details class="more">
+      <summary>Show all 18: the 6 s and 30 s versions</summary>
+      <div class="hook"><h4>Hook 1</h4></div>
+      <div class="vids">
+      <figure class="f9"><video class="v9" controls preload="none" playsinline poster="assets/poster-en-h1-6s-9x16.jpg" src="assets/en-h1-6s-9x16.mp4" aria-label="English, hook 1, 6 s, 9:16"></video><figcaption>6 s, 9:16</figcaption></figure>
+      <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-en-h1-6s-1x1.jpg" src="assets/en-h1-6s-1x1.mp4" aria-label="English, hook 1, 6 s, 1:1"></video><figcaption>6 s, 1:1</figcaption></figure>
+      <figure class="f16"><video class="v16" controls preload="none" playsinline poster="assets/poster-en-h1-6s-16x9.jpg" src="assets/en-h1-6s-16x9.mp4" aria-label="English, hook 1, 6 s, 16:9"></video><figcaption>6 s, 16:9</figcaption></figure>
+    </div>
+      <div class="vids">
+      <figure class="f9"><video class="v9" controls preload="none" playsinline poster="assets/poster-en-h1-30s-9x16.jpg" src="assets/en-h1-30s-9x16.mp4" aria-label="English, hook 1, 30 s, 9:16"></video><figcaption>30 s, 9:16</figcaption></figure>
+      <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-en-h1-30s-1x1.jpg" src="assets/en-h1-30s-1x1.mp4" aria-label="English, hook 1, 30 s, 1:1"></video><figcaption>30 s, 1:1</figcaption></figure>
+      <figure class="f16"><video class="v16" controls preload="none" playsinline poster="assets/poster-en-h1-30s-16x9.jpg" src="assets/en-h1-30s-16x9.mp4" aria-label="English, hook 1, 30 s, 16:9"></video><figcaption>30 s, 16:9</figcaption></figure>
+    </div>
+      <div class="hook"><h4>Hook 2</h4></div>
+      <div class="vids">
+      <figure class="f9"><video class="v9" controls preload="none" playsinline poster="assets/poster-en-h2-6s-9x16.jpg" src="assets/en-h2-6s-9x16.mp4" aria-label="English, hook 2, 6 s, 9:16"></video><figcaption>6 s, 9:16</figcaption></figure>
+      <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-en-h2-6s-1x1.jpg" src="assets/en-h2-6s-1x1.mp4" aria-label="English, hook 2, 6 s, 1:1"></video><figcaption>6 s, 1:1</figcaption></figure>
+      <figure class="f16"><video class="v16" controls preload="none" playsinline poster="assets/poster-en-h2-6s-16x9.jpg" src="assets/en-h2-6s-16x9.mp4" aria-label="English, hook 2, 6 s, 16:9"></video><figcaption>6 s, 16:9</figcaption></figure>
+    </div>
+      <div class="vids">
+      <figure class="f9"><video class="v9" controls preload="none" playsinline poster="assets/poster-en-h2-30s-9x16.jpg" src="assets/en-h2-30s-9x16.mp4" aria-label="English, hook 2, 30 s, 9:16"></video><figcaption>30 s, 9:16</figcaption></figure>
+      <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-en-h2-30s-1x1.jpg" src="assets/en-h2-30s-1x1.mp4" aria-label="English, hook 2, 30 s, 1:1"></video><figcaption>30 s, 1:1</figcaption></figure>
+      <figure class="f16"><video class="v16" controls preload="none" playsinline poster="assets/poster-en-h2-30s-16x9.jpg" src="assets/en-h2-30s-16x9.mp4" aria-label="English, hook 2, 30 s, 16:9"></video><figcaption>30 s, 16:9</figcaption></figure>
+    </div>
+    </details>
+  </div>
+  <div class="market" id="m-de" data-tab="German" data-n="4">
+    <h3 class="mk">German, for Germany</h3>
+    <p class="lead">4 versions: both hooks at 15 s, in 9:16 and 1:1.</p>
+    <div class="duo">
+      <div>
+        <div class="hook"><h4>Hook 1</h4><p class="hook-line" lang="de">&bdquo;Mit Merra sprichst du einfach von zu Hause aus mit einer medizinischen Fachperson. Ernährungsberatung und Gesundheitscoaching unterstützen dich im Alltag. Und dein Betreuungsteam begleitet dich durch regelmäßige Gespräche.&ldquo;</p></div>
+        <div class="vids two">
+      <figure class="f9"><video class="v9" controls preload="none" playsinline poster="assets/poster-de-h1-15s-9x16.jpg" src="assets/de-h1-15s-9x16.mp4" aria-label="German, hook 1, 15 s, 9:16"></video><figcaption>15 s, 9:16</figcaption></figure>
+      <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-de-h1-15s-1x1.jpg" src="assets/de-h1-15s-1x1.mp4" aria-label="German, hook 1, 15 s, 1:1"></video><figcaption>15 s, 1:1</figcaption></figure>
+    </div>
+      </div>
+      <div>
+        <div class="hook"><h4>Hook 2</h4><p class="hook-line" lang="de">&bdquo;Bei Merra begleiten dich Ernährungsberatung und Gesundheitscoaching im Alltag. Du sprichst von zu Hause aus mit einer medizinischen Fachperson, wann immer du bereit bist. Dazu kommen regelmäßige Gespräche mit deinem Betreuungsteam.&ldquo;</p></div>
+        <div class="vids two">
+      <figure class="f9"><video class="v9" controls preload="none" playsinline poster="assets/poster-de-h2-15s-9x16.jpg" src="assets/de-h2-15s-9x16.mp4" aria-label="German, hook 2, 15 s, 9:16"></video><figcaption>15 s, 9:16</figcaption></figure>
+      <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-de-h2-15s-1x1.jpg" src="assets/de-h2-15s-1x1.mp4" aria-label="German, hook 2, 15 s, 1:1"></video><figcaption>15 s, 1:1</figcaption></figure>
+    </div>
+      </div>
+    </div>
+  </div>
+  <div class="market" id="m-ja" data-tab="Japanese" data-n="4">
+    <h3 class="mk">Japanese, for Japan</h3>
+    <p class="lead">4 versions: both hooks at 15 s, in 9:16 and 1:1.</p>
+    <div class="duo">
+      <div>
+        <div class="hook"><h4>Hook 1</h4><p class="hook-line" lang="ja">「Merraなら、自宅から医療者に相談できます。管理栄養士やヘルスコーチが日々の暮らしを支え、ケアチームとの定期的な面談も続けられます。」</p></div>
+        <div class="vids two">
+      <figure class="f9"><video class="v9" controls preload="none" playsinline poster="assets/poster-ja-h1-15s-9x16.jpg" src="assets/ja-h1-15s-9x16.mp4" aria-label="Japanese, hook 1, 15 s, 9:16"></video><figcaption>15 s, 9:16</figcaption></figure>
+      <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-ja-h1-15s-1x1.jpg" src="assets/ja-h1-15s-1x1.mp4" aria-label="Japanese, hook 1, 15 s, 1:1"></video><figcaption>15 s, 1:1</figcaption></figure>
+    </div>
+      </div>
+      <div>
+        <div class="hook"><h4>Hook 2</h4><p class="hook-line" lang="ja">「Merraでは、管理栄養士やヘルスコーチが日常をサポートします。準備ができたらいつでも自宅から医療者に相談でき、ケアチームとの定期的な面談も続きます。」</p></div>
+        <div class="vids two">
+      <figure class="f9"><video class="v9" controls preload="none" playsinline poster="assets/poster-ja-h2-15s-9x16.jpg" src="assets/ja-h2-15s-9x16.mp4" aria-label="Japanese, hook 2, 15 s, 9:16"></video><figcaption>15 s, 9:16</figcaption></figure>
+      <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-ja-h2-15s-1x1.jpg" src="assets/ja-h2-15s-1x1.mp4" aria-label="Japanese, hook 2, 15 s, 1:1"></video><figcaption>15 s, 1:1</figcaption></figure>
+    </div>
+      </div>
+    </div>
+  </div>
+  <div class="market" id="m-es" data-tab="Spanish" data-n="4">
+    <h3 class="mk">Spanish, for Spain</h3>
+    <p class="lead">4 versions: both hooks at 15 s, in 9:16 and 1:1.</p>
+    <div class="duo">
+      <div>
+        <div class="hook"><h4>Hook 1</h4><p class="hook-line" lang="es">«Con Merra, hablas con un profesional sanitario desde casa. Cuentas con el apoyo de nutricionistas y coaches de salud, y seguimiento continuo con tu equipo.»</p></div>
+        <div class="vids two">
+      <figure class="f9"><video class="v9" controls preload="none" playsinline poster="assets/poster-es-h1-15s-9x16.jpg" src="assets/es-h1-15s-9x16.mp4" aria-label="Spanish, hook 1, 15 s, 9:16"></video><figcaption>15 s, 9:16</figcaption></figure>
+      <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-es-h1-15s-1x1.jpg" src="assets/es-h1-15s-1x1.mp4" aria-label="Spanish, hook 1, 15 s, 1:1"></video><figcaption>15 s, 1:1</figcaption></figure>
+    </div>
+      </div>
+      <div>
+        <div class="hook"><h4>Hook 2</h4><p class="hook-line" lang="es">«Merra te ofrece el apoyo de nutricionistas y coaches de salud para tu vida diaria. Puedes hablar con un profesional sanitario desde casa cuando quieras, y mantener un seguimiento continuo con tu equipo de atención.»</p></div>
+        <div class="vids two">
+      <figure class="f9"><video class="v9" controls preload="none" playsinline poster="assets/poster-es-h2-15s-9x16.jpg" src="assets/es-h2-15s-9x16.mp4" aria-label="Spanish, hook 2, 15 s, 9:16"></video><figcaption>15 s, 9:16</figcaption></figure>
+      <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-es-h2-15s-1x1.jpg" src="assets/es-h2-15s-1x1.mp4" aria-label="Spanish, hook 2, 15 s, 1:1"></video><figcaption>15 s, 1:1</figcaption></figure>
+    </div>
+      </div>
+    </div>
+  </div>
+  </div>
+  <p class="note">Captions are burned into the picture in each market&rsquo;s language; the voice-over text is in the manifests. The voice is synthetic. The footage is Pexels stock, and the b-roll cutaways are generated during the run and show no people.</p>
+</div></section>
+
+<section id="markets" aria-labelledby="h-markets"><div class="wrap">
+  <h2 id="h-markets">Four markets from one brief</h2>
+  <p class="measure">The same pipeline as the <a href="#first-run">first run</a> (n8n, a Python and ffmpeg media service, ComfyUI on a cloud GPU), with a market step after the English scripts. Each market&rsquo;s line is a native rewrite, not a word-for-word translation, and it meets the same checks as the English lines.</p>
+  <div class="phases">
+    <div class="phase">
+      <h3>Write</h3>
+      <ol class="steps">
+        <li>The language model writes each market&rsquo;s 15 s line for both hooks, with an English back-translation beside it.</li>
+        <li>The prompt names the market&rsquo;s own word for clinician.</li>
+      </ol>
+    </div>
+    <div class="phase">
+      <h3>Check</h3>
+      <ol class="steps">
+        <li>The shared word list plus the market&rsquo;s own banned words.</li>
+        <li>An LLM judge reads each line next to its back-translation. A failing line is rewritten once, then dropped.</li>
+      </ol>
+    </div>
+    <div class="phase">
+      <h3>Voice</h3>
+      <ol class="steps">
+        <li>A synthetic voice in each language, timed against its slot. A take up to 8&nbsp;% long is sped up; a longer one has its line shortened and checked again.</li>
+        <li>Speech-to-text reads each take back against its line; a miss gets one retake.</li>
+      </ol>
+    </div>
+    <div class="phase">
+      <h3>Ship</h3>
+      <ol class="steps">
+        <li>The end card carries the disclaimer in the market&rsquo;s language, and the vision model reads it back.</li>
+        <li>One folder per market with its own manifest and upload CSV, and one run report with a by-market table.</li>
+      </ol>
+    </div>
+  </div>
+</div></section>
+
+<section id="checks" aria-labelledby="h-checks"><div class="wrap">
+  <h2 id="h-checks">Compliance and QA in this run</h2>
+  <p class="measure">Every line and every file in the run went through the checks below. All of them passed on the first pass: no line was rewritten or dropped, no voice-over was retaken and no version was held back.</p>
+  <dl class="brief stack block-tight" aria-label="What each check covered in this run">
+    <dt>Word list and LLM judge</dt><dd><b>18 of 18 passed</b>, before anything was rendered: the 6 English voice-over lines (2 hooks &times; 3 lengths), the 6 b-roll shot descriptions and the 6 market lines (2 hooks &times; 3 languages).</dd>
+    <dt>Voice-over fit and read-back</dt><dd><b>Every take fits its slot</b> in all four languages. The two Spanish hook 2 takes ran 1.9&nbsp;% over and were sped up to fit, inside the 8&nbsp;% limit. Every take read back correctly, German included, so none was retaken.</dd>
+    <dt>Transcript</dt><dd><b>30 of 30 passed.</b> A Whisper transcript of each finished file, in its language, against the approved line: at most 15&nbsp;% of words different, and the banned words scanned again.</dd>
+    <dt>End card</dt><dd><b>30 of 30 matched.</b> The vision model reads the disclaimer off the last frame, and it must match the approved text for that market.</dd>
+    <dt>Format and loudness</dt><dd><b>30 of 30 passed.</b> Exact length and frame size, 24 fps, H.264 and AAC, loudness at &minus;14 LUFS with peaks under &minus;1 dBTP.</dd>
+  </dl>
+
+  <h3>The market rule at work: clinician, never doctor</h3>
+  <p class="measure">Merra&rsquo;s claim is that a clinician assesses every request, so every market says clinician. Each market&rsquo;s prompt names its own word for it, and each market&rsquo;s word list stops the word for doctor. The judge and the reviewer read each line next to its English back-translation, so the word can be checked without reading the language. Japanese, hook 1:</p>
+  <div class="bt">
+    <div><span class="lbl">Japanese line, as spoken</span><p lang="ja">Merraなら、自宅から<mark>医療者</mark>に相談できます。管理栄養士やヘルスコーチが日々の暮らしを支え、ケアチームとの定期的な面談も続けられます。</p></div>
+    <div><span class="lbl">English back-translation</span><p>With Merra, you can talk with a <mark>clinician</mark> from home. A registered dietitian and health coach support your daily life, and you can also continue ongoing check-ins with your care team.</p></div>
+  </div>
+  <div class="terms" aria-label="The word for clinician in each market">
+    <div class="term"><span class="lbl">English</span><span class="say">clinician</span><span class="never">never doctor, physician</span></div>
+    <div class="term"><span class="lbl">German</span><span class="say" lang="de">medizinische Fachperson</span><span class="never">never <span lang="de">Arzt, &Auml;rztin</span></span></div>
+    <div class="term"><span class="lbl">Japanese</span><span class="say" lang="ja">医療者</span><span class="never">never <span lang="ja">医師、ドクター</span></span></div>
+    <div class="term"><span class="lbl">Spanish</span><span class="say" lang="es">profesional sanitario</span><span class="never">never <span lang="es">m&eacute;dico, m&eacute;dica</span></span></div>
+  </div>
+
+  <div class="callout">
+    <div>
+      <h3>The guardrails</h3>
+      <p>What the pipeline will not generate or say for a weight-health brand, each market&rsquo;s rule as its regulator words it, how each rule is checked, and the human sign-off before a real campaign runs.</p>
+    </div>
+    <a class="tlink" href="guardrails.html"><span>Read the <span class="nw">guardrails</span></span></a>
+  </div>
+</div></section>
+
+<section id="report" aria-labelledby="h-report"><div class="wrap">
+  <h2 id="h-report">The run report</h2>
+  <div class="split2 report2">
+    <div>
+      <p class="measure">From the run on 3 December 2026, with real voice-over and b-roll generated live: <b>30 of 30</b> versions approved, and <b>$0.02</b> per approved asset (40 min of cloud GPU time plus model calls, divided by the approved files; voice-over not included). Each market carries its share of the shared cost by its share of the files.</p>
+      <div class="scroll nums block-tight" role="region" aria-label="The run report by market"><table>
+        <thead><tr><th scope="col">Market</th><th scope="col" class="r">Versions</th><th scope="col" class="r">Passed QA</th><th scope="col" class="r">Approved</th><th scope="col" class="r">Per asset</th></tr></thead>
+        <tbody>
+          <tr><td>en-AU</td><td class="r">18</td><td class="r">18</td><td class="r">18</td><td class="r">$0.02</td></tr>
+          <tr><td>de-DE</td><td class="r">4</td><td class="r">4</td><td class="r">4</td><td class="r">$0.02</td></tr>
+          <tr><td>ja-JP</td><td class="r">4</td><td class="r">4</td><td class="r">4</td><td class="r">$0.02</td></tr>
+          <tr><td>es-ES</td><td class="r">4</td><td class="r">4</td><td class="r">4</td><td class="r">$0.02</td></tr>
+        </tbody>
+        <tfoot><tr><td>All</td><td class="r">30</td><td class="r">30</td><td class="r">30</td><td class="r">$0.02</td></tr></tfoot>
+      </table></div>
+      <figure class="time">
+        <div class="timebar" role="img" aria-label="Where the time went: 6 minutes for the scripts, market lines and voice-over, 18 minutes starting the cloud GPU and loading the model, 22 minutes generating 12 b-roll clips, 37 minutes rendering and checking 30 versions, 44 minutes until the approval on Telegram">
+          <span class="t-write" style="flex:6"></span><span class="t-boot" style="flex:18"></span><span class="t-broll" style="flex:22"></span><span class="t-render" style="flex:37"></span><span class="t-wait" style="flex:44"></span>
+        </div>
+        <ul class="legend">
+          <li><i class="t-write"></i><b>6 min</b> scripts, market lines and voice-over in four languages</li>
+          <li><i class="t-boot"></i><b>18 min</b> start the cloud GPU and load the model</li>
+          <li><i class="t-broll"></i><b>22 min</b> generate 12 b-roll clips</li>
+          <li><i class="t-render"></i><b>37 min</b> render and check 30 versions on two CPU cores</li>
+          <li><i class="t-wait"></i><b>44 min</b> until the approval on Telegram</li>
+        </ul>
+        <figcaption>Where the time went: 83 min of machine time to review-ready, 128 min to the package.</figcaption>
+      </figure>
+    </div>
+    <figure class="tg">
+      <div class="frame" style="aspect-ratio: 860 / 820"><a class="full" href="assets/merra-sheet.jpg" target="_blank" rel="noopener" aria-label="Open the full-size contact sheet in a new tab"><img src="assets/merra-telegram.jpg" width="860" height="820" alt="The Telegram message: a contact sheet of all 30 versions, each marked PASS, the line 30 versions: 30 passed, 0 failed, and two buttons, Review and Approve passed" loading="lazy"></a></div>
+      <figcaption>The review on Telegram: the contact sheet, the QA summary and two buttons. Approve passed packages every version that passed; Review opens a form to tick versions and add notes. Tap the image for the full contact sheet.</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<section id="package" aria-labelledby="h-package"><div class="wrap">
+  <h2 id="h-package">The package</h2>
+  <p class="measure">One folder per market. Each holds its approved files, a CSV formatted for Meta&rsquo;s bulk ad import, and a JSON manifest with each file&rsquo;s script, its English back-translation and its market. One row from each market&rsquo;s CSV:</p>
+  <div class="scroll block-tight" role="region" aria-label="One manifest row per market"><table>
+    <thead><tr><th scope="col">Ad name</th><th scope="col">Ad set</th><th scope="col">Body</th><th scope="col">CTA</th></tr></thead>
+    <tbody>
+      <tr><td class="f">MERRA_<wbr>ONLINEWEIGHTHEALTHCARE_<wbr>H1_<wbr>6S_<wbr>9X16_<wbr>EN_<wbr>V01</td><td>ONLINEWEIGHTHEALTHCARE_9X16</td><td>With Merra, you can talk to a clinician from home.</td><td>Learn More</td></tr>
+      <tr><td class="f">MERRA_<wbr>ONLINEWEIGHTHEALTHCARE_<wbr>H2_<wbr>15S_<wbr>1X1_<wbr>DE_<wbr>V01</td><td>ONLINEWEIGHTHEALTHCARE_1X1</td><td lang="de">Bei Merra begleiten dich Ernährungsberatung und Gesundheitscoaching im Alltag. Du sprichst von zu Hause aus mit einer medizinischen Fachperson, wann immer du bereit bist. Dazu kommen regelmäßige Gespräche mit deinem Betreuungsteam.</td><td>Learn More</td></tr>
+      <tr><td class="f">MERRA_<wbr>ONLINEWEIGHTHEALTHCARE_<wbr>H1_<wbr>15S_<wbr>9X16_<wbr>JA_<wbr>V01</td><td>ONLINEWEIGHTHEALTHCARE_9X16</td><td lang="ja">Merraなら、自宅から医療者に相談できます。管理栄養士やヘルスコーチが日々の暮らしを支え、ケアチームとの定期的な面談も続けられます。</td><td>Learn More</td></tr>
+      <tr><td class="f">MERRA_<wbr>ONLINEWEIGHTHEALTHCARE_<wbr>H1_<wbr>15S_<wbr>1X1_<wbr>ES_<wbr>V01</td><td>ONLINEWEIGHTHEALTHCARE_1X1</td><td lang="es">Con Merra, hablas con un profesional sanitario desde casa. Cuentas con el apoyo de nutricionistas y coaches de salud, y seguimiento continuo con tu equipo.</td><td>Learn More</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="brief" aria-labelledby="h-brief"><div class="wrap">
+  <h2 id="h-brief">The brief and the footage</h2>
+  <div class="split">
+    <div>
+      <p>The same n8n form as the first run, with the four markets ticked on it. The source clip stands in for a shoot. It is cut from six Pexels stock clips, one per shot in the shot list, picked by a person against the brand&rsquo;s picture rules and colour-matched to the first, so the people in it stay lifestyle talent: hands, backs and wide shots.</p>
+      <figure class="source"><video class="player" controls preload="none" playsinline poster="assets/poster-merra-source.jpg" src="assets/merra-source.mp4" aria-label="The source clip from this run, 33 seconds, no sound"></video><figcaption>The source clip: 33 s, 1920 &times; 1080, 24 fps, no sound. Every version is cut from its six shots.</figcaption></figure>
+    </div>
+    <dl class="brief" aria-label="The brief from this run">
+      <dt>Brand</dt><dd>Merra (fictional)</dd>
+      <dt>Product</dt><dd>Online weight-health care</dd>
+      <dt>Audience</dt><dd>Adults who want support for their weight and long-term health</dd>
+      <dt>Offer</dt><dd>Talk to a clinician, with dietitian and health-coach support</dd>
+      <dt>Key messages</dt><dd>Talk to a clinician from home. Dietitian and health-coach support. Ongoing check-ins with your care team.</dd>
+      <dt>Disclaimer</dt><dd>A clinician assesses every request. Care plans differ from person to person.</dd>
+      <dt>Markets</dt><dd>en-AU, de-DE, ja-JP, es-ES</dd>
+      <dt>Shot list</dt><dd><pre tabindex="0">0:00-0:05.5    opening, hook 1
+0:05.5-0:10.5  routine
+0:10.5-0:15.5  routine
+0:15.5-0:21    opening, hook 2
+0:21-0:27      calm
+0:27-0:33      close</pre></dd>
+      <dt>Call to action</dt><dd>Learn More</dd>
+    </dl>
+  </div>
+  <div class="six block" aria-label="The six shots and their creators">
+    <figure><img src="assets/merra-s1.jpg" width="1280" height="720" alt="A hand fills a steel kettle at the kitchen tap in warm light" loading="lazy"><figcaption><b>1, opening:</b> <a href="https://www.pexels.com/video/5452937/">Anna Kore&#269;k&aacute;</a></figcaption></figure>
+    <figure><img src="assets/merra-s2.jpg" width="1280" height="720" alt="Hands dice tomatoes on a wooden board" loading="lazy"><figcaption><b>2, routine:</b> <a href="https://www.pexels.com/video/4146095/">Natasha Filippovskaya</a></figcaption></figure>
+    <figure><img src="assets/merra-s3.jpg" width="1280" height="720" alt="A person seen from behind walks a path at sunrise" loading="lazy"><figcaption><b>3, routine:</b> <a href="https://www.pexels.com/video/18089625/">Matthias Groeneveld</a></figcaption></figure>
+    <figure><img src="assets/merra-s4.jpg" width="1280" height="720" alt="Hands hold a phone, its screen turned away" loading="lazy"><figcaption><b>4, opening:</b> <a href="https://www.pexels.com/video/8142388/">kaboompics</a></figcaption></figure>
+    <figure><img src="assets/merra-s5.jpg" width="1280" height="720" alt="A bowl is passed across a set table, hands only" loading="lazy"><figcaption><b>5, calm:</b> <a href="https://www.pexels.com/video/36581797/">Ahmed</a></figcaption></figure>
+    <figure><img src="assets/merra-s6.jpg" width="1280" height="720" alt="Two people in silhouette walk away against a dusk sky" loading="lazy"><figcaption><b>6, close:</b> <a href="https://www.pexels.com/video/5860815/">Martina Tom&scaron;i&#269;</a></figcaption></figure>
+  </div>
+  <p class="note">Footage: Pexels, used under the Pexels licence. Each shot&rsquo;s creator is linked above.</p>
+</div></section>
+
+<section id="first-run" class="part" aria-labelledby="h-first-run"><div class="wrap hero">
+  <div class="hero-text">
+    <h2 class="part-title" id="h-first-run"><span class="ln">First run:</span> <span class="ln">one brief in,</span> <span class="ln">18 ad versions out.</span></h2>
+    <p class="lede">The first recorded run, on 24 November 2026, in one market and one language. One brief and one AI-generated clip went in for Restfield, a fictional online sleep clinic; 18 ad versions came out, checked against Australian advertising rules for a telehealth service, approved by a person and packaged for upload.</p>
+    <p class="links">
+      <a class="tlink" href="#first-versions"><span>See the <span class="nw">18 versions</span></span></a>
+    </p>
+  </div>
+  <figure class="hero-media" id="walkthrough">
+    <video class="player" controls preload="none" playsinline poster="assets/poster-walkthrough.jpg" src="assets/walkthrough.mp4" aria-label="80 second screen recording of a full run, brief to package"></video>
+    <figcaption>80 s walkthrough: the recorded run, brief to package, sped up where nothing happens. The clock in the corner shows real time.</figcaption>
+  </figure>
+  <dl class="facts" aria-label="The first run in numbers">
+    <div><dt>Versions</dt><dd><b>18</b> 2 hooks &times; 3 lengths &times; 3 formats</dd></div>
+    <div><dt>Brief to package</dt><dd><b>82 min</b> human review included, 81 min machine time</dd></div>
+    <div><dt>Cost per approved asset</dt><dd><b>$0.02</b> cloud GPU time and model calls</dd></div>
+  </dl>
+</div>
+</section>
+
+<section id="first-versions" aria-labelledby="h-first-versions"><div class="wrap">
+  <h3 class="sec" id="h-first-versions">The 18 versions</h3>
   <p class="measure">Two hooks, three lengths (6, 15 and 30 s) and three aspect ratios (9:16, 1:1, 16:9). Every file follows one naming convention, for example <code>RESTFIELD_<wbr>ONLINESLEEPCLINIC_<wbr>H1_<wbr>15S_<wbr>9X16_<wbr>EN_<wbr>V01.mp4</code>.</p>
   <figure class="block">
     <div class="frame sheet"><a class="full" href="assets/sheet.jpg" target="_blank" rel="noopener" aria-label="Open the full-size contact sheet in a new tab"><img src="assets/sheet.jpg" width="1920" height="960" alt="Contact sheet: a frame from each of the 18 versions, each marked PASS or FAIL"></a></div>
@@ -51,7 +341,7 @@ The walkthrough video is assets/walkthrough.mp4.
   </figure>
 
   <div class="hook">
-    <h3>Hook 1</h3>
+    <h4>Hook 1</h4>
     <p class="hook-line">&ldquo;When nights feel long, you do not have to figure it out alone.&rdquo;</p>
   </div>
   <div class="vids">
@@ -60,7 +350,7 @@ The walkthrough video is assets/walkthrough.mp4.
     <figure class="f16"><video class="v16" controls preload="none" playsinline poster="assets/poster-v3.jpg" src="assets/v3.mp4" aria-label="Hook 1, 15 s, 16:9"></video><figcaption>15 s, 16:9</figcaption></figure>
   </div>
   <div class="hook">
-    <h3>Hook 2</h3>
+    <h4>Hook 2</h4>
     <p class="hook-line">&ldquo;Your schedule is already full, so sleep care should fit into your life.&rdquo;</p>
   </div>
   <div class="vids">
@@ -71,7 +361,7 @@ The walkthrough video is assets/walkthrough.mp4.
 
   <details class="more">
     <summary>Show all 18: the 6 s and 30 s versions</summary>
-    <div class="hook"><h3>Hook 1</h3></div>
+    <div class="hook"><h4>Hook 1</h4></div>
     <div class="vids">
       <figure class="f9"><video class="v9" controls preload="none" playsinline poster="assets/poster-h1-6s-9x16.jpg" src="assets/h1-6s-9x16.mp4" aria-label="Hook 1, 6 s, 9:16"></video><figcaption>6 s, 9:16</figcaption></figure>
       <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-h1-6s-1x1.jpg" src="assets/h1-6s-1x1.mp4" aria-label="Hook 1, 6 s, 1:1"></video><figcaption>6 s, 1:1</figcaption></figure>
@@ -82,7 +372,7 @@ The walkthrough video is assets/walkthrough.mp4.
       <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-h1-30s-1x1.jpg" src="assets/h1-30s-1x1.mp4" aria-label="Hook 1, 30 s, 1:1, failed QA"></video><figcaption>30 s, 1:1 · <strong class="fail">failed QA</strong>: one b-roll clip's colour stayed 13.5 from the source, over the limit of 12. Not approved.</figcaption></figure>
       <figure class="f16"><video class="v16" controls preload="none" playsinline poster="assets/poster-h1-30s-16x9.jpg" src="assets/h1-30s-16x9.mp4" aria-label="Hook 1, 30 s, 16:9"></video><figcaption>30 s, 16:9</figcaption></figure>
     </div>
-    <div class="hook"><h3>Hook 2</h3></div>
+    <div class="hook"><h4>Hook 2</h4></div>
     <div class="vids">
       <figure class="f9"><video class="v9" controls preload="none" playsinline poster="assets/poster-h2-6s-9x16.jpg" src="assets/h2-6s-9x16.mp4" aria-label="Hook 2, 6 s, 9:16"></video><figcaption>6 s, 9:16</figcaption></figure>
       <figure class="f1"><video class="v1" controls preload="none" playsinline poster="assets/poster-h2-6s-1x1.jpg" src="assets/h2-6s-1x1.mp4" aria-label="Hook 2, 6 s, 1:1"></video><figcaption>6 s, 1:1</figcaption></figure>
@@ -97,22 +387,22 @@ The walkthrough video is assets/walkthrough.mp4.
   <p class="note">Captions are burned into the picture; the voice-over text is in the manifest. The voice is synthetic.</p>
 </div></section>
 
-<section id="workflow" aria-labelledby="h-workflow"><div class="wrap">
-  <h2 id="h-workflow">The workflow</h2>
+<section id="first-workflow" aria-labelledby="h-first-workflow"><div class="wrap">
+  <h3 class="sec" id="h-first-workflow">The workflow</h3>
   <figure class="block-tight">
     <div class="frame shot"><a class="full" href="assets/workflow.png" target="_blank" rel="noopener" aria-label="Open the full-size n8n workflow screenshot in a new tab"><img src="assets/workflow.png" width="1600" height="900" alt="Screenshot of the n8n workflow canvas"></a></div>
     <figcaption>The recorded run in n8n, from brief to package. The exported workflow JSON is in the repo.</figcaption>
   </figure>
   <div class="phases">
     <div class="phase">
-      <h3>Write and check</h3>
+      <h4>Write and check</h4>
       <ol class="steps">
         <li>Scripts: the language model writes two hooks, each with a voice-over line for 6, 15 and 30 s and three b-roll shots.</li>
         <li>Compliance: a banned-word list, then a second model review. A failing line is rewritten once, then dropped.</li>
       </ol>
     </div>
     <div class="phase">
-      <h3>Generate</h3>
+      <h4>Generate</h4>
       <ol class="steps">
         <li>Look match: the vision model describes the source clip's light and palette in one line, and every b-roll prompt carries it.</li>
         <li>B-roll: 12 clips from a ComfyUI workflow on a cloud GPU, each checked by the vision model.</li>
@@ -120,13 +410,13 @@ The walkthrough video is assets/walkthrough.mp4.
       </ol>
     </div>
     <div class="phase">
-      <h3>Assemble</h3>
+      <h4>Assemble</h4>
       <ol class="steps">
         <li>Edit and reframe: one edit plan per length, cut to 9:16, 1:1 and 16:9, b-roll graded to the source, captions timed from Whisper.</li>
       </ol>
     </div>
     <div class="phase">
-      <h3>Check and ship</h3>
+      <h4>Check and ship</h4>
       <ol class="steps">
         <li>QA on every file.</li>
         <li>Contact sheet of all 18 versions.</li>
@@ -137,8 +427,8 @@ The walkthrough video is assets/walkthrough.mp4.
   </div>
 </div></section>
 
-<section id="qa" aria-labelledby="h-qa"><div class="wrap">
-  <h2 id="h-qa">QA and guardrails</h2>
+<section id="first-qa" aria-labelledby="h-first-qa"><div class="wrap">
+  <h3 class="sec" id="h-first-qa">QA and guardrails</h3>
   <div class="measure">
     <p>Every version is passed or failed with reasons, and one failed render never holds up the others. The verdict combines four checks:</p>
     <ul>
@@ -148,19 +438,19 @@ The walkthrough video is assets/walkthrough.mp4.
       <li>the end card: the vision model reads the disclaimer back, and it must match the approved text.</li>
     </ul>
   </div>
-  <h3>The rulebook</h3>
+  <h4>The rulebook</h4>
   <p class="measure">The rules follow Australian advertising requirements for a telehealth service. Prescription medicines cannot be advertised to the public, and the TGA treats indirect references, visual cues included, as advertising.</p>
   <div class="rules">
     <div><strong>Banned words and claims</strong><ul><li>cure, treat, treatment</li><li>guaranteed, clinically proven, doctor recommended</li><li>before and after</li><li>medication, prescription, melatonin, sleeping pills</li><li>prices, offers, urgency</li></ul></div>
     <div><strong>Banned in the picture</strong><ul><li>pills, packets, bottles, injection pens, pharmacy bags</li><li>white coats or stethoscopes as endorsement</li><li>a phone screen showing a treatment order</li><li>a person as reviewer, patient or clinician</li><li>anything implying a medical result</li></ul></div>
   </div>
-  <h3>What QA caught in this run</h3>
+  <h4>What QA caught in this run</h4>
   <p class="measure">Two of the 18 versions failed, both 30 s square. QA measures how far each b-roll clip's colour sits from the source footage after grading, channel by channel on a 0&ndash;255 scale. In each of the two, one clip still differed by 13.5, above the limit of 12. Both were marked FAIL on the contact sheet and left out of the package.</p>
-  <p class="measure">All 12 script lines passed compliance on the first pass, so no rewrite was needed. The rewrite path (one rewrite, then the line is dropped) is covered by the workflow's tests.</p>
+  <p class="measure">All 12 script lines passed compliance on the first pass, so no rewrite was needed.</p>
 </div></section>
 
-<section id="brief" aria-labelledby="h-brief"><div class="wrap">
-  <h2 id="h-brief">The brief</h2>
+<section id="first-brief" aria-labelledby="h-first-brief"><div class="wrap">
+  <h3 class="sec" id="h-first-brief">The brief</h3>
   <div class="split">
     <div>
       <p>A run starts from a short n8n form. It collects the brand, product, audience, offer, three key messages and the required disclaimer, plus the source clip (an upload, or a link for large files) and a shot list in plain language: one line per shot with its time range, its role in the ad and, where needed, the crop position for the vertical and square formats. Optional fields set the visual look, landing URL and call to action, and switch the voice-over and b-roll between placeholders and real generation.</p>
@@ -183,8 +473,8 @@ The walkthrough video is assets/walkthrough.mp4.
   </div>
 </div></section>
 
-<section id="source" aria-labelledby="h-source"><div class="wrap">
-  <h2 id="h-source">The source clip and its character</h2>
+<section id="first-source" aria-labelledby="h-first-source"><div class="wrap">
+  <h3 class="sec" id="h-first-source">The source clip and its character</h3>
   <div class="split2">
     <div class="measure">
       <p>The source clip is AI-generated too. MAYA, a fictional lifestyle character, started as a character sheet made with Seedream 5.5: one image that shows her face, hair, build and clothes from several angles.</p>
@@ -205,8 +495,8 @@ The walkthrough video is assets/walkthrough.mp4.
   </figure>
 </div></section>
 
-<section id="stack" aria-labelledby="h-stack"><div class="wrap">
-  <h2 id="h-stack">Tech stack</h2>
+<section id="first-stack" aria-labelledby="h-first-stack"><div class="wrap">
+  <h3 class="sec" id="h-first-stack">Tech stack</h3>
   <dl class="brief stack" aria-label="Tech stack">
     <dt>Orchestration</dt><dd><b>n8n 2.46</b>, self-hosted in Docker. Runs the whole flow: the brief form, branching, waits, the Telegram approval and error handling.</dd>
     <dt>Media service</dt><dd><b>Python 3.12, FastAPI and ffmpeg 7</b> in a second Docker container on the same two-core VPS. Reframes, cuts, mixes, burns in captions, grades the b-roll to the source, measures loudness, runs QA and builds the package.</dd>
@@ -220,8 +510,8 @@ The walkthrough video is assets/walkthrough.mp4.
   </dl>
 </div></section>
 
-<section id="package" aria-labelledby="h-package"><div class="wrap">
-  <h2 id="h-package">The package and run report</h2>
+<section id="first-package" aria-labelledby="h-first-package"><div class="wrap">
+  <h3 class="sec" id="h-first-package">The package and run report</h3>
   <p class="measure">The package holds the 16 approved files, a CSV formatted for Meta's bulk ad import, a JSON manifest with the hook, script, QA result and approver of each file, and a run report. An excerpt of the manifest:</p>
   <div class="scroll block-tight" role="region" aria-label="Manifest excerpt table"><table>
     <thead><tr><th scope="col">Ad name</th><th scope="col">Ad set</th><th scope="col">Body</th><th scope="col">CTA</th></tr></thead>
@@ -249,11 +539,11 @@ The walkthrough video is assets/walkthrough.mp4.
   </div>
 </div></section>
 
-<section id="built" aria-labelledby="h-built"><div class="wrap">
-  <h2 id="h-built">Synthetic media and scope</h2>
+<section id="first-built" aria-labelledby="h-first-built"><div class="wrap">
+  <h3 class="sec" id="h-first-built">Synthetic media and scope</h3>
   <div class="pair">
     <div>
-      <h3>Synthetic media, disclosed</h3>
+      <h4>Synthetic media, disclosed</h4>
       <ul>
         <li>The source clip is AI-generated. MAYA is a fictional character used as lifestyle talent only: she never speaks to camera and is never shown as a patient or clinician.</li>
         <li>The voice is designed from a text description. No real person's voice is cloned.</li>
@@ -263,7 +553,7 @@ The walkthrough video is assets/walkthrough.mp4.
       </ul>
     </div>
     <div>
-      <h3>Demo scope</h3>
+      <h4>Demo scope</h4>
       <ul>
         <li>Restfield is a fictional brand. A real brand brings its own approved disclaimer and legal sign-off.</li>
         <li>The package stands in for platform upload. In production the files would go to the ad platforms' APIs.</li>
@@ -271,8 +561,8 @@ The walkthrough video is assets/walkthrough.mp4.
       </ul>
     </div>
   </div>
-  <p class="note updated">Updated 30 November 2026</p>
 </div></section>
+<div class="wrap"><p class="note updated">Updated 3 December 2026</p></div>
 </main>
 
 <footer class="foot" aria-labelledby="h-foot">
@@ -320,10 +610,41 @@ document.querySelectorAll('.vids figure').forEach(function (fig) {
   var box = document.createElement('div'); box.className = 'vid';
   fig.insertBefore(box, v); box.appendChild(v); box.appendChild(b);
 });
+// Markets as tabs: one panel at a time, arrow keys move between tabs. Without this script the four markets stack under their headings.
+(function () {
+  var box = document.querySelector('.markets-tabs'); if (!box) return;
+  var panels = box.querySelectorAll('.market'), n = panels.length, tabs = [];
+  var list = document.createElement('div');
+  list.className = 'tabs'; list.setAttribute('role', 'tablist'); list.setAttribute('aria-label', 'Market');
+  function select(i, focus) {
+    tabs.forEach(function (t, j) {
+      var on = i === j;
+      t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1; panels[j].hidden = !on;
+      if (!on) panels[j].querySelectorAll('video').forEach(function (v) { v.pause(); });
+    });
+    if (focus) tabs[i].focus();
+  }
+  panels.forEach(function (p, i) {
+    var t = document.createElement('button'), c = document.createElement('span');
+    t.type = 'button'; t.className = 'tab'; t.id = 'tab-' + p.id;
+    t.setAttribute('role', 'tab'); t.setAttribute('aria-controls', p.id);
+    t.appendChild(document.createTextNode(p.dataset.tab + ' '));
+    c.className = 'n'; c.textContent = p.dataset.n; t.appendChild(c);
+    t.addEventListener('click', function () { select(i, false); });
+    t.addEventListener('keydown', function (e) {
+      var j = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+      if (j < 0) return; e.preventDefault(); select(j, true);
+    });
+    p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', t.id);
+    p.querySelector('.mk').classList.add('vh');
+    list.appendChild(t); tabs.push(t);
+  });
+  box.insertBefore(list, panels[0]); select(0, false);
+})();
 // The manifest is a keyboard stop only where it scrolls sideways.
 (function () {
-  var s = document.querySelector('.scroll'), mq = window.matchMedia('(max-width: 900px)');
-  function set() { if (mq.matches) s.removeAttribute('tabindex'); else s.setAttribute('tabindex', '0'); }
+  var ss = document.querySelectorAll('.scroll:not(.nums)'), mq = window.matchMedia('(max-width: 900px)');
+  function set() { ss.forEach(function (s) { if (mq.matches) s.removeAttribute('tabindex'); else s.setAttribute('tabindex', '0'); }); }
   set(); mq.addEventListener('change', set);
 })();
 </script>
