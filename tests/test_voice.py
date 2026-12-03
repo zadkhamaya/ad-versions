@@ -84,6 +84,12 @@ def test_speak_job_shape_and_wav(tmp_path):
     assert rp.polls == 2
 
 
+def test_a_retake_seed_replaces_only_the_seed(tmp_path):
+    rp = FakeRunPod([{"status": "COMPLETED", "output": {"rows": [{"id": "vo", "ok": True, "seed": 43}]}}])
+    call(tmp_path, rp, seed=43)
+    assert rp.jobs[0][1]["params"] == {"seed": 43, "cfg_value": 1.6, "inference_timesteps": 10}
+
+
 def test_failed_job_raises_with_top_level_error(tmp_path):
     rp = FakeRunPod([{"status": "FAILED", "error": "CUDA out of memory"}])
     with pytest.raises(VoiceError, match="CUDA out of memory"):

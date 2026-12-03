@@ -1368,6 +1368,8 @@ def test_resolve_brand_accepts_brands_and_rejects_siblings(env):
 
 def test_fit_verdicts(env, monkeypatch):
     c, server = env["client"], env["server"]
+    say = ["hallo zusammen"]
+    monkeypatch.setattr(whisper, "text", lambda p, **kw: say[0])            # the read-back hears what the line says
     monkeypatch.setattr(server.ffmpeg, "duration", lambda p: 14.0)          # 15 s - 1.5 s end card = 13.5 s budget
     r = c.post("/fit", json={"run_id": "r1", "version": "H1_15S_9X16_DE", "vo_text": "Hallo zusammen."})
     assert r.status_code == 200, r.text
@@ -1375,11 +1377,13 @@ def test_fit_verdicts(env, monkeypatch):
     monkeypatch.setattr(server.ffmpeg, "duration", lambda p: 15.0)
     assert c.post("/fit", json={"run_id": "r1", "version": "H1_15S_9X16_DE", "vo_text": "Hallo zusammen!"}).json()["verdict"] == "long"
     monkeypatch.setattr(server.ffmpeg, "duration", lambda p: 3.0)
+    say[0] = "sleep better tonight"
     assert c.post("/fit", json={"run_id": "r1", "version": "H1_6S_9X16", "vo_text": "Sleep better tonight."}).json()["verdict"] == "fits"
 
 
-def test_fit_voice_cache_is_per_language(env):
+def test_fit_voice_cache_is_per_language(env, monkeypatch):
     c = env["client"]
+    monkeypatch.setattr(whisper, "text", lambda p, **kw: "gut")
     c.post("/fit", json={"run_id": "r1", "version": "H1_15S_9X16_DE", "vo_text": "Gut."})
     c.post("/fit", json={"run_id": "r1", "version": "H1_15S_9X16_ES", "vo_text": "Gut."})
     assert len(env["speak"]) == 2                                            # same text, two languages: two voice jobs
@@ -1476,3 +1480,68 @@ def test_markets_endpoint(env):
     r = env["client"].get("/markets")
     assert r.status_code == 200
     assert r.json()["EN"]["lengths"] == [6, 15, 30] and r.json()["DE"]["formats"] == ["9X16", "1X1"]
+
+
+# ---- voice read-back and one retake in /fit ----
+
+@pytest.fixture
+def takes(env, monkeypatch):
+    """speak writes a different WAV per seed; Whisper 'hears' by file content: heard[seed] says what that take says."""
+    wavs, heard, seen = {}, {}, []
+    for seed, hz in ((42, 300), (43, 500)):
+        wavs[seed] = env["root"].parent / f"take_{seed}.wav"
+        ff("-f", "lavfi", "-i", f"sine=frequency={hz}:duration=3", str(wavs[seed]))
+    by_bytes = {w.read_bytes(): s for s, w in wavs.items()}
+
+    def speak(text, out_wav, **kw):
+        env["speak"].append({"text": text, **kw})
+        shutil.copy(wavs[kw["seed"]], out_wav)
+        return 3.0
+
+    def hear(path, **kw):
+        seen.append(kw.get("language"))
+        return heard[by_bytes[open(path, "rb").read()]]
+
+    monkeypatch.setattr(voice, "speak", speak)
+    monkeypatch.setattr(whisper, "text", hear)
+    return {"heard": heard, "wavs": wavs, "seen": seen}
+
+
+def _fit(env, version="H1_6S_1X1", text="Sleep better tonight.", **kw):
+    r = env["client"].post("/fit", json={"run_id": "r1", "version": version, "vo_text": text, **kw})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_fit_readback_first_take_ok(env, takes):
+    takes["heard"].update({42: "sleep better tonight"})
+    assert _fit(env)["readback"] == "ok"
+    assert [c["seed"] for c in env["speak"]] == [42] and takes["seen"] == ["en"]
+
+
+def test_fit_readback_retake_becomes_the_voice_over_for_render(env, takes, monkeypatch):
+    takes["heard"].update({42: "sleep bitter to night please", 43: "sleep better tonight"})
+    assert _fit(env)["readback"] == "retake"
+    assert [c["seed"] for c in env["speak"]] == [42, 43]
+    got = _stub_pipeline(env, monkeypatch)
+    r = env["client"].post("/render", json=body("H1_6S_16X9"))              # another version of the same line
+    assert r.status_code == 200, r.text
+    assert [c["seed"] for c in env["speak"]] == [42, 43]                    # no new voice job: the retake is reused
+    assert open(got["vo"], "rb").read() == takes["wavs"][43].read_bytes()
+    assert _fit(env)["readback"] == "ok"                                    # a second /fit starts from the retake
+
+
+def test_fit_readback_both_takes_miss(env, takes, caplog):
+    takes["heard"].update({42: "something else entirely", 43: "yet another line"})
+    with caplog.at_level("WARNING"):
+        assert _fit(env)["readback"] == "miss"
+    assert [c["seed"] for c in env["speak"]] == [42, 43]
+    assert "something else entirely" in caplog.text and "yet another line" in caplog.text
+
+
+def test_fit_readback_skipped_for_the_stub_voice(env, monkeypatch):
+    def no_whisper(*a, **k):
+        raise AssertionError("whisper must not run for the stub voice")
+
+    monkeypatch.setattr(whisper, "text", no_whisper)
+    assert _fit(env, voice="stub")["readback"] == "skipped" and env["speak"] == []

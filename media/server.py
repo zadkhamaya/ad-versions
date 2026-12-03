@@ -7,6 +7,7 @@ import dataclasses
 import functools
 import hashlib
 import json
+import logging
 import os
 import re
 import shutil
@@ -462,14 +463,46 @@ def _voice(req: RenderIn, run_dir: Path, work: Path, log: dict) -> Path:
     return _voice_for(req.run_id, req.version, req.vo_text, req.voice, run_dir, work, log)
 
 
-def _voice_for(run_id: str, version: str, vo_text: str, mode: str, run_dir: Path, work: Path, log: dict) -> Path:
+RETAKE_SEED = 43
+
+
+def _take_key(vo_text: str, lang: str) -> str:
+    return hashlib.sha256(json.dumps([vo_text, lang]).encode("utf-8")).hexdigest()[:12]
+
+
+def _chosen_seed(run_dir: Path, vo_text: str, lang: str) -> int:
+    """The seed of the take that is this line's voice-over: the default, or the retake /fit recorded for (text, language)."""
+    try:
+        return int(json.loads((run_dir / "vo" / "seeds.json").read_text(encoding="utf-8")).get(_take_key(vo_text, lang), voice.PARAMS["seed"]))
+    except (OSError, ValueError):
+        return voice.PARAMS["seed"]
+
+
+def _choose_seed(run_dir: Path, vo_text: str, lang: str, seed: int) -> None:
+    with _vo_guard:
+        path = run_dir / "vo" / "seeds.json"
+        try:
+            seeds = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            seeds = {}
+        seeds[_take_key(vo_text, lang)] = seed
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(seeds), encoding="utf-8")
+        os.replace(tmp, path)
+
+
+def _voice_for(run_id: str, version: str, vo_text: str, mode: str, run_dir: Path, work: Path, log: dict, seed=None) -> Path:
     """The voice-over WAV, cached per run by a hash of script + voice sample + transcript + model + params: the 18 versions share 6 scripts and the voice seed is fixed.
     One lock per script, so two renders asking at once make one voice job; a failed job caches nothing.
+    The seed is part of the key: `seed` None means the line's chosen take (the default, or the retake /fit recorded), so /render reuses it.
     The log gets `vo_cached` and, for a job that ran, `vo_execution_ms` (RunPod's executionTime, to cost the voice)."""
     # the key covers everything that makes the audio: the script, the voice sample and what it says, the model and its params
     stub = mode == "stub"
+    if seed is None:
+        seed = voice.PARAMS["seed"] if stub else _chosen_seed(run_dir, vo_text, naming.version_lang(version))
     key = json.dumps([vo_text, naming.version_lang(version), "stub" if stub else "runpod", None if stub else os.environ.get("VOICE_SAMPLE_KEY"),
-                      None if stub else os.environ.get("VOICE_SAMPLE_TRANSCRIPT"), voice.MODEL, voice.PARAMS,
+                      None if stub else os.environ.get("VOICE_SAMPLE_TRANSCRIPT"), voice.MODEL, {**voice.PARAMS, "seed": seed},
                       None if stub else os.environ.get("VOICE_EN_ENDPOINT")], sort_keys=True)
     sha = hashlib.sha256(key.encode("utf-8")).hexdigest()[:12]
     cached = run_dir / "vo" / f"{sha}.wav"
@@ -492,7 +525,7 @@ def _voice_for(run_id: str, version: str, vo_text: str, mode: str, run_dir: Path
             tmp = work / "vo.wav"
             info = {}
             voice.speak(vo_text, tmp, sample_get=r2.presign_get(sample_key), transcript=transcript, run=run_id,
-                        version=version, r2=r2, info=info)
+                        version=version, r2=r2, info=info, seed=seed)
             if "execution_ms" in info:
                 log["vo_execution_ms"] = info["execution_ms"]
             cached.parent.mkdir(parents=True, exist_ok=True)
@@ -671,6 +704,14 @@ def _rulebook() -> rulebook.Rulebook:
     return rulebook.load(rulebook.brand_dir() / "rulebook.yaml")
 
 
+def _script_miss(script: str, heard: str, lang: str, hotwords=None):
+    """(wer, reason or None): the voice-over differs from the script when the word error rate is over qa.MAX_WER."""
+    wer = qa.script_diff(script, heard, hotwords=hotwords, lang=lang)
+    if wer > qa.MAX_WER:
+        return wer, f"voice-over differs from the script (word error rate {wer:.2f}, over {qa.MAX_WER:g})"
+    return wer, None
+
+
 @app.post("/transcribe")
 def transcribe(req: TranscribeIn):
     """{"text", "banned"}; with a `script` also {"wer", "passed", "reasons"}: passed = word error rate <= qa.MAX_WER and no banned word."""
@@ -683,10 +724,8 @@ def transcribe(req: TranscribeIn):
                 else whisper.text(str(path), language=LANG_CODES[lang]))
     out = {"text": text, "banned": rulebook.hard_hits(text, _rulebook(), lang)}
     if req.script is not None:
-        wer = qa.script_diff(req.script, text, hotwords=req.hotwords, lang=lang)
-        reasons = []
-        if wer > qa.MAX_WER:
-            reasons.append(f"voice-over differs from the script (word error rate {wer:.2f}, over {qa.MAX_WER:g})")
+        wer, miss = _script_miss(req.script, text, lang, req.hotwords)
+        reasons = [miss] if miss else []
         if out["banned"]:
             reasons.append(f"banned word(s) in the audio: {', '.join(out['banned'])}")
         out.update(wer=round(wer, 2), passed=not reasons, reasons=reasons)
@@ -735,6 +774,16 @@ def _budget(version, edit):
     return naming.parse_version(version)[1] - float(edit["endcard_s"])
 
 
+def _heard_ok(wav: Path, script: str, lang: str, run_id: str) -> bool:
+    """Read the voice-over back with Whisper and compare it with the script by the /transcribe rule; a miss logs what was heard."""
+    with RENDER_SLOTS:
+        heard = whisper.text(str(wav), language=LANG_CODES[lang])
+    wer, miss = _script_miss(script, heard, lang)
+    if miss:
+        logging.getLogger("uvicorn.error").warning("voice read-back miss, run %s %s, wer %.2f: heard %r", run_id, lang, wer, heard)
+    return miss is None
+
+
 @app.post("/fit")
 def fit(req: FitIn):
     """Voice the line now (the render reuses the cached file) and say whether it fits before the end card."""
@@ -744,14 +793,25 @@ def fit(req: FitIn):
     run_dir.mkdir(parents=True, exist_ok=True)
     edit = timeline.load_edit(ROOT / "config" / "edit.yaml")
     log = {}
+    lang = naming.version_lang(req.version)
+    readback = "skipped"
     with tempfile.TemporaryDirectory() as tmp:
         vo = _voice_for(req.run_id, req.version, req.vo_text, req.voice, run_dir, Path(tmp), log)
+        if req.voice != "stub":
+            readback = "ok" if _heard_ok(vo, req.vo_text, lang, req.run_id) else "miss"
+            if readback == "miss":                    # one retake with another seed; if it reads back, it is the line's voice-over
+                first = _chosen_seed(run_dir, req.vo_text, lang)
+                seed = RETAKE_SEED if first != RETAKE_SEED else voice.PARAMS["seed"]
+                retake = _voice_for(req.run_id, req.version, req.vo_text, req.voice, run_dir, Path(tmp), {}, seed=seed)
+                if _heard_ok(retake, req.vo_text, lang, req.run_id):
+                    _choose_seed(run_dir, req.vo_text, lang, seed)
+                    vo, readback = retake, "retake"
         vo_s = ffmpeg.duration(vo)
     budget = _budget(req.version, edit)
     ratio = vo_s / budget
     verdict = "fits" if ratio <= 1.0 else ("tempo" if ratio <= MAX_TEMPO else "long")
     return {"version": req.version, "vo_s": round(vo_s, 3), "budget_s": round(budget, 3), "ratio": round(ratio, 4),
-            "verdict": verdict, "cached": log.get("vo_cached", False)}
+            "verdict": verdict, "cached": log.get("vo_cached", False), "readback": readback}
 
 
 @app.post("/sheet")

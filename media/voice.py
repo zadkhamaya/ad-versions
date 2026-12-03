@@ -236,9 +236,10 @@ def stub_speak(text, out_wav, *, voice="slt") -> float:
 
 
 def speak(text, out_wav, *, sample_get, transcript, run, version, runpod=None, r2=None, endpoint=None,
-          poll_s=2.0, max_total_s=JOB_TTL_S, clock=time.monotonic, sleep=time.sleep, info=None) -> float:
+          poll_s=2.0, max_total_s=JOB_TTL_S, clock=time.monotonic, sleep=time.sleep, info=None, seed=None) -> float:
     """Voice `text` in the sample's voice, write the WAV to out_wav, return its length in seconds. If `info` is a dict, the
-    job's RunPod `executionTime` (ms; the GPU time to cost the voice) is put in it as "execution_ms" when the status JSON has it."""
+    job's RunPod `executionTime` (ms; the GPU time to cost the voice) is put in it as "execution_ms" when the status JSON has it.
+    `seed` replaces PARAMS["seed"] for this job (the retake of a line the read-back did not accept)."""
     runpod = runpod or runpod_from_env()
     r2 = r2 or r2_from_env()
     endpoint = endpoint or _env("VOICE_EN_ENDPOINT")[0]
@@ -248,7 +249,7 @@ def speak(text, out_wav, *, sample_get, transcript, run, version, runpod=None, r
     key = f"runs/{run}/vo/{version}"
     job_input = {"op": "speak", "model": MODEL,
                  "voice": {"sample_get": sample_get, "transcript": transcript, "lang": "en"},
-                 "params": dict(PARAMS),
+                 "params": {**PARAMS, **({} if seed is None else {"seed": seed})},
                  "rows": [{"id": "vo", "text": text,
                            "out": {"wav": r2.presign_put(f"{key}.wav"), "json": r2.presign_put(f"{key}.json")}}]}
     job = runpod.run(endpoint, job_input, JOB_TTL_S)
