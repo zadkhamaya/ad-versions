@@ -1470,3 +1470,4 @@ def test_sheet_takes_30(env):
         files.append(f"runs/r1/renders/v{i}.mp4")
     r = env["client"].post("/sheet", json={"files": files, "out": "runs/r1/sheet.jpg"})
     assert r.status_code == 200, r.text
+

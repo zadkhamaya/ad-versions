@@ -112,7 +112,7 @@ def _index(names: list[str], href=lambda n: n) -> str:
             f"<body><h1>Handover package</h1>\n<ul>\n{rows}\n</ul></body></html>\n")
 
 
-def _report(run: dict, rows: list[dict], rejected: list[dict], summary: dict) -> str:
+def _report(run: dict, rows: list[dict], rejected: list[dict], summary: dict, markets=None) -> str:
     cost = summary["cost_per_asset_usd"]
     span = f"({_jakarta(run['started_at'])} to {_jakarta(run['finished_at'])})"
     turn = (f"machine time to review-ready {summary['machine_min']:g} min; total including review {summary['turnaround_min']:g} min {span}"
@@ -123,8 +123,14 @@ def _report(run: dict, rows: list[dict], rejected: list[dict], summary: dict) ->
            f"  - {FORMULA}; GPU {run['gpu_minutes']:g} min at ${run['gpu_rate_usd_h']:g}/h, voice-over ${run['voice_usd']:.2f}, LLM ${run['llm_usd']:.2f}"]
     if run.get("mode"):
         out.append(f"- Mode: {_one_line(run['mode'])}")
-    out += [f"- Turnaround: {turn}", "", "## Approved", ""]
-    out += [f"- {r['file']} ({r['version']}), {_qa_line(r['qa'], r.get('note'))}; approved by {_one_line(r['approver']) or 'n/a'} at {_one_line(r['approved_at']) or 'n/a'}" for r in rows] or ["- none"]
+    out += [f"- Turnaround: {turn}"]
+    if markets:
+        out += ["", "## By market", "",
+                "The run shares one pod and one LLM bill; each market carries its share of the total cost by its share of the assets.", "",
+                "| Market | Assets | Cost per asset |", "|---|---|---|"]
+        out += [f"| {m['market']} | {m['assets']} | {_money(m['cost_per_asset_usd'])} |" for m in markets]
+    out += ["", "## Approved", ""]
+    out += [f"- {r.get('path', r['file'])} ({r['version']}), {_qa_line(r['qa'], r.get('note'))}; approved by {_one_line(r['approver']) or 'n/a'} at {_one_line(r['approved_at']) or 'n/a'}" for r in rows] or ["- none"]
     out += ["", "## Rejected", ""]
     out += [f"- {_one_line(x['version'])}: {_one_line(x.get('note') or 'no note')}" for x in rejected] or ["- none"]
     if run.get("review_note"):
@@ -144,44 +150,75 @@ def build(run: dict, approved: list[dict], rejected: list[dict], out_dir: Path) 
         raise ValueError(f"duplicate approved version(s): {', '.join(dup)}")
     summary_min = round(turnaround_min(run), 1)
     ready_min = machine_min(run)
-    disclaimer = run.get("disclaimer") or rulebook.load(rulebook.brand_dir() / "rulebook.yaml").disclaimer   # the one burned into the end card
-    lang = run.get("lang", "EN")
+    groups = {}
+    for a in approved:
+        groups.setdefault(naming.version_lang(a["version"]), []).append(a)
+    multi = len(groups) > 1
+    rb = None
+    lang_market = {v: k for k, v in naming.MARKETS.items()}
+
+    def disclaimer_of(lang):
+        nonlocal rb
+        if lang == "EN" and run.get("disclaimer"):
+            return run["disclaimer"]                  # the one burned into the end card
+        if rb is None:
+            rb = rulebook.load(rulebook.brand_dir() / "rulebook.yaml")
+        return rulebook.disclaimer_for(rb, lang)
+
     tmp = Path(tempfile.mkdtemp(prefix=f".{out_dir.name}.tmp-", dir=out_dir.parent))
     try:
-        rows = []
-        for a in approved:
-            hook, length_s, fmt = naming.parse_version(a["version"])
-            if a.get("length_s") not in (None, length_s) or a.get("fmt") not in (None, fmt):
-                raise ValueError(f"{a['version']}: length_s/fmt {a.get('length_s')}/{a.get('fmt')} disagree with the version")
-            name = naming.version_name(run["brand"], run["campaign"], hook, length_s, fmt, lang, a.get("v", 1))
-            shutil.copy2(a["file"], tmp / name)
-            rows.append({"version": a["version"], "file": name, "hook": a["hook_text"], "script": a["script"], "length_s": length_s,
-                         "format": fmt, "placement": PLACEMENTS[fmt], "synthetic_media": "yes", "disclaimer": disclaimer,
-                         "qa": a.get("qa"), "note": a.get("note", ""), "approver": a.get("approver", ""), "approved_at": a.get("approved_at", ""), "_item": a})
-
         cols = _columns()
-        with (tmp / "manifest.csv").open("w", encoding="utf-8", newline="") as f:
-            w = csv.writer(f, quoting=csv.QUOTE_MINIMAL)
-            w.writerow([c["name"] for c in cols])
-            for r in rows:
-                w.writerow([_cell(c, run, r["_item"], r["file"], r["format"]) for c in cols])
-        (tmp / "manifest.json").write_text(
-            json.dumps({"brand": run["brand"], "campaign": run["campaign"],
-                        "files": [{k: v for k, v in r.items() if k != "_item"} for r in rows]}, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8")
+        rows, per_lang = [], {}
+        for lang in (groups or {run.get("lang", "EN"): []}):
+            folder = tmp / lang if multi else tmp
+            folder.mkdir(exist_ok=True)
+            disclaimer = disclaimer_of(lang)
+            lrows = []
+            for a in groups.get(lang, []):
+                hook, length_s, fmt = naming.parse_version(a["version"])
+                if a.get("length_s") not in (None, length_s) or a.get("fmt") not in (None, fmt):
+                    raise ValueError(f"{a['version']}: length_s/fmt {a.get('length_s')}/{a.get('fmt')} disagree with the version")
+                name = naming.version_name(run["brand"], run["campaign"], hook, length_s, fmt, lang, a.get("v", 1))
+                shutil.copy2(a["file"], folder / name)
+                lrows.append({"version": a["version"], "file": name, "hook": a["hook_text"], "script": a["script"], "length_s": length_s,
+                              "format": fmt, "placement": PLACEMENTS[fmt], "synthetic_media": "yes", "market": lang_market[lang], "language": lang,
+                              "script_back_translation": a.get("back_translation", ""), "disclaimer": disclaimer,
+                              "qa": a.get("qa"), "note": a.get("note", ""), "approver": a.get("approver", ""),
+                              "approved_at": a.get("approved_at", ""), "path": f"{lang}/{name}" if multi else name, "_item": a})
+            with (folder / "manifest.csv").open("w", encoding="utf-8", newline="") as f:
+                w = csv.writer(f, quoting=csv.QUOTE_MINIMAL)
+                w.writerow([c["name"] for c in cols])
+                for r in lrows:
+                    w.writerow([_cell(c, run, r["_item"], r["file"], r["format"]) for c in cols])
+            (folder / "manifest.json").write_text(
+                json.dumps({"brand": run["brand"], "campaign": run["campaign"],
+                            "files": [{k: v for k, v in r.items() if k not in ("_item", "path")} for r in lrows]}, indent=2, ensure_ascii=False) + "\n",
+                encoding="utf-8")
+            rows += lrows
+            per_lang[lang] = lrows
         total = run["gpu_minutes"] / 60 * run["gpu_rate_usd_h"] + run["voice_usd"] + run["llm_usd"]
         summary = {"assets": len(rows), "cost_per_asset_usd": round(total / len(rows), 4) if rows else None, "turnaround_min": summary_min}
         if ready_min is not None:
             summary["machine_min"] = round(ready_min, 1)
-        (tmp / "report.md").write_text(_report(run, rows, rejected, summary), encoding="utf-8")
-        (tmp / "index.html").write_text(_index([r["file"] for r in rows] + list(EXTRAS)), encoding="utf-8")
+        markets = None
+        if multi:                     # the run shares one pod and one LLM bill: a market's share of it is its share of the assets
+            markets = [{"lang": lang, "market": lang_market[lang], "assets": len(lr),
+                        "cost_per_asset_usd": round(total * (len(lr) / len(rows)) / len(lr), 4)} for lang, lr in per_lang.items()]
+            summary["markets"] = {m["lang"]: {"assets": m["assets"], "cost_per_asset_usd": m["cost_per_asset_usd"]} for m in markets}
+        (tmp / "report.md").write_text(_report(run, rows, rejected, summary, markets), encoding="utf-8")
+        listing = [r["path"] for r in rows]
+        if multi:
+            listing += [f"{lang}/{x}" for lang in per_lang for x in ("manifest.csv", "manifest.json")] + ["report.md"]
+        else:
+            listing += list(EXTRAS)
+        (tmp / "index.html").write_text(_index(listing), encoding="utf-8")
         if out_dir.exists():
             shutil.rmtree(out_dir)
         os.replace(tmp, out_dir)
     except BaseException:
         shutil.rmtree(tmp, ignore_errors=True)
         raise
-    return {"folder": str(out_dir), "files": [r["file"] for r in rows], "report": summary}
+    return {"folder": str(out_dir), "files": [r["path"] for r in rows], "report": summary}
 
 
 def s3_client_from_env():
@@ -200,7 +237,13 @@ def upload(out_dir: Path, bucket: str, prefix: str, client=None) -> str:
         return mimetypes.guess_type(n)[0] or "application/octet-stream"
 
     # only this build's own files (manifest.json lists the videos), never whatever else sits in the folder
-    names = [f["file"] for f in json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))["files"]] + list(EXTRAS)
+    if (out_dir / "manifest.json").exists():
+        names = [f["file"] for f in json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))["files"]] + list(EXTRAS)
+    else:                                            # one folder per market: their manifests list the videos
+        names = ["report.md"]
+        for d in sorted(p for p in out_dir.iterdir() if p.is_dir() and (p / "manifest.json").exists()):
+            names += [f"{d.name}/{f['file']}" for f in json.loads((d / "manifest.json").read_text(encoding="utf-8"))["files"]]
+            names += [f"{d.name}/manifest.csv", f"{d.name}/manifest.json"]
     urls = {}
     for n in names:
         client.upload_file(str(out_dir / n), bucket, key(n), ExtraArgs={"ContentType": ctype(n)})

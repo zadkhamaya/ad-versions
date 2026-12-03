@@ -368,6 +368,7 @@ class ApprovedIn(BaseModel):
     v: int = Field(default=1, ge=1, le=99)          # the V number in the file name: rises when the same name is rendered again
     approver: str = ""
     approved_at: str = ""
+    back_translation: str = ""               # the script in English, for the reviewer of a non-English market
 
     @field_validator("version")
     @classmethod

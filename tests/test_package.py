@@ -302,3 +302,31 @@ def test_notes_on_approved_versions_and_the_general_note_reach_the_report(render
 def test_a_failed_qa_with_no_reason_still_says_so(renders, tmp_path):
     bad = item(renders, "H1_15S_9X16", qa={"passed": False, "reasons": []})
     assert "no reason given" in _text(tmp_path, RUN, [bad])
+
+
+def test_markets_get_their_own_folders(renders, tmp_path):
+    (renders / "H1_15S_9X16_DE.mp4").write_bytes(b"video-de")
+    approved = [item(renders, "H1_15S_9X16"),
+                item(renders, "H1_15S_9X16_DE", script="Hilfe von zu Hause.", back_translation="Help from home.")]
+    out = tmp_path / "pkg"
+    res = package.build(RUN, approved, [], out)
+    en = naming.version_name("BRAND", "SleepLaunch", "H1", 15, "9X16", "EN")
+    de = naming.version_name("BRAND", "SleepLaunch", "H1", 15, "9X16", "DE")
+    assert sorted(res["files"]) == sorted([f"DE/{de}", f"EN/{en}"])
+    assert (out / "DE" / de).read_bytes() == b"video-de"
+    m = json.loads((out / "DE" / "manifest.json").read_text())
+    assert m["files"][0]["market"] == "de-DE" and m["files"][0]["script_back_translation"] == "Help from home."
+    assert m["files"][0]["language"] == "DE" and (out / "DE" / "manifest.csv").exists() and (out / "EN" / "manifest.json").exists()
+    assert set(res["report"]["markets"]) == {"EN", "DE"}
+    assert res["report"]["markets"]["DE"]["assets"] == 1 and res["report"]["markets"]["DE"]["cost_per_asset_usd"] == 0.4
+    assert "| de-DE |" in (out / "report.md").read_text()
+    assert f'href="DE/{de}"' in (out / "index.html").read_text()
+    s3 = FakeS3()
+    package.upload(out, "bkt", "p", client=s3)                       # a multi-market folder uploads too
+    assert f"p/DE/{de}" in s3.uploaded and "p/report.md" in s3.uploaded and "p/index.html" in s3.uploaded
+
+
+def test_one_language_stays_flat(built):
+    res, out, _ = built
+    assert all("/" not in f for f in res["files"]) and not (out / "EN").exists()
+    assert "markets" not in res["report"]
