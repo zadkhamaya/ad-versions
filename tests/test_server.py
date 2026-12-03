@@ -3,6 +3,7 @@ import os
 import shutil
 import threading
 import time
+from pathlib import Path
 
 import pytest
 from conftest import ff, has_filter
@@ -1545,6 +1546,18 @@ def test_fit_readback_skipped_for_the_stub_voice(env, monkeypatch):
 
     monkeypatch.setattr(whisper, "text", no_whisper)
     assert _fit(env, voice="stub")["readback"] == "skipped" and env["speak"] == []
+
+
+def test_fit_voices_inside_the_run_folder(env, monkeypatch):
+    # /fit moves the new voice-over into runs/<id>/vo/ with os.replace, which cannot cross filesystems: on the box /tmp is the
+    # container's own layer and /data a volume (dry run 104: Errno 18 on every line), so the take is made inside the run folder
+    made = []
+    real = voice.stub_speak
+    monkeypatch.setattr(voice, "stub_speak", lambda text, out, **kw: (made.append(Path(out)), real(text, out, **kw))[1])
+    r = env["client"].post("/fit", json={"run_id": "r1", "version": "H1_6S_9X16", "vo_text": "Sleep better tonight.", "voice": "stub"})
+    assert r.status_code == 200, r.text
+    run_dir = Path(os.environ["DATA_ROOT"]) / "runs" / "r1"
+    assert made and run_dir.resolve() in made[0].resolve().parents
 
 
 def test_fit_survives_a_whisper_failure(env, monkeypatch):

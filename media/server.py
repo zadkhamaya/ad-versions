@@ -801,7 +801,7 @@ def fit(req: FitIn):
     log = {}
     lang = naming.version_lang(req.version)
     readback = "skipped"
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(prefix=f"fit-{req.version}-", dir=run_dir) as tmp:    # in the run folder: _voice_for moves the take into vo/ with os.replace (same filesystem only)
         vo = _voice_for(req.run_id, req.version, req.vo_text, req.voice, run_dir, Path(tmp), log)
         if req.voice != "stub":
             first_ok = _heard_ok(vo, req.vo_text, lang, req.run_id)
