@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#0033FF">
 <title>ad-versions: guardrails</title>
-<meta name="description" content="What the ad-versions pipeline will not generate or say for a weight-health telehealth brand in four markets, how each rule is checked, and the person who signs off every market.">
+<meta name="description" content="What the ad-versions pipeline will not generate or say for a weight-health telehealth brand in four markets, how each rule is checked, and the human sign-off before a real campaign runs.">
 <link rel="stylesheet" href="assets/style.css?v=foot2">
 <style>
 /* Guardrails page: page-only rules on top of the case study's style.css (that file is shared, so nothing here edits it). */
@@ -45,7 +45,6 @@
 @media (max-width: 900px) {
   .checks td, .checks td:first-child, .checks td:last-child { display: block; padding: 0; }
   .checks td + td { margin-top: 8px; }
-  .checks td:not(.f) + td::before { content: none; }
   .checks td[data-l]::before { content: attr(data-l); display: block; margin-bottom: 2px; font: var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
   .checks td:first-child { font-size: 16px; }
 }
@@ -76,7 +75,7 @@
 <div class="wrap ghero" id="top">
   <div class="hero-text">
     <h1><span class="ln">What the pipeline</span> <span class="ln">will not generate.</span></h1>
-    <p class="lede">The rules behind run 2 of <a href="index.html">ad-versions</a>: ads for Merra, a fictional weight-health telehealth service, in four markets (Australia, Germany, Japan and Spain) from one brief. Each rule is a line in the brand's rulebook, each is checked by the pipeline, and a person signs off every market before anything runs.</p>
+    <p class="lede">The rules behind run 2 of <a href="index.html">ad-versions</a>: ads for Merra, a fictional weight-health telehealth service, in four markets (Australia, Germany, Japan and Spain) from one brief. Each rule is a line in the brand's rulebook, each is checked by the pipeline, and before a real campaign runs, a local compliance reviewer signs off every market.</p>
     <ul class="toc" aria-label="On this page">
       <li><a href="#bans">Will not generate or say</a></li>
       <li><a href="#checks">How each rule is checked</a></li>
@@ -89,7 +88,7 @@
 
 <section id="bans" aria-labelledby="h-bans"><div class="wrap">
   <h2 id="h-bans">What it will not generate or say</h2>
-  <p class="measure">Prescription weight-loss medicines cannot be advertised to the public in any of the four markets, and the TGA reads pictures, nicknames and implied results as references to them. The lists below come from the rulebook file the pipeline reads.</p>
+  <p class="measure">Prescription weight-loss medicines cannot be advertised to the public in any of the four markets. The TGA also counts indirect terms, such as nicknames and substitutes like &ldquo;weight loss injections&rdquo;, and before-and-after or implied results as references to them. The lists below come from the rulebook file the pipeline reads.</p>
   <div class="rules bans">
     <div>
       <strong>Pictures</strong>
@@ -136,7 +135,7 @@
     <div class="lang">
       <strong>Each language&rsquo;s own words, on top of the list above</strong>
       <dl>
-        <dt>German</dt><dd lang="de">Abnehmspritze, Spritze, abnehmen in, schnell abnehmen, vorher nachher, Kilo, Kilos</dd>
+        <dt>German</dt><dd lang="de">Abnehmspritze, Spritze, abnehmen in, schnell abnehmen, vorher nachher, Kilo, Kilos, Abnehmspritzen</dd>
         <dt>Japanese</dt><dd><span lang="ja"><span class="t">痩せる注射</span>、<span class="t">注射</span>、<span class="t">ダイエット注射</span>、<span class="t">オゼンピック</span>、<span class="t">ウゴービ</span>、<span class="t">マンジャロ</span>、<span class="t">痩せ薬</span>、<span class="t">ビフォーアフター</span>、<span class="t">キロ</span>、<span class="t">すぐ痩せる</span></span></dd>
         <dt>Spanish</dt><dd lang="es">inyección para adelgazar, inyección, pinchazo, adelgazar rápido, antes y después, kilos</dd>
       </dl>
@@ -187,7 +186,7 @@
 <section id="signoff" aria-labelledby="h-signoff"><div class="wrap">
   <div class="signoff">
     <h2 id="h-signoff">The system flags. A person signs off.</h2>
-    <p>These checks flag problems and hold versions back; they do not certify an ad as compliant. Before anything runs, a local compliance reviewer signs off every market. The scripts reach review with each translated line&rsquo;s English back-translation beside it, and Merra&rsquo;s German, Japanese and Spanish disclaimers are machine translations that a native speaker checks before any real use.</p>
+    <p>These checks flag problems and hold versions back; they do not certify an ad as compliant. Before a real campaign runs, a local compliance reviewer signs off every market. The scripts reach review with each translated line&rsquo;s English back-translation beside it, and Merra&rsquo;s German, Japanese and Spanish disclaimers are machine translations that a native speaker checks before any real use.</p>
     <p class="links"><a class="btn" href="index.html">Back to the case study</a><a class="tlink" href="https://github.com/zadkhamaya/ad-versions"><span>Repo: <span class="nw">github.com/zadkhamaya/ad-versions</span></span></a></p>
   </div>
   <p class="note updated">Updated 3 December 2026</p>
