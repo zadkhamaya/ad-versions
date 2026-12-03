@@ -748,7 +748,8 @@ def make_run(req: RunIn):
 
 @app.get("/rulebook")
 def get_rulebook():
-    return dataclasses.asdict(_rulebook())
+    """The rulebook, plus brand_dir: the BRAND_DIR it came from (n8n stops a run whose form Brand folder differs)."""
+    return {**dataclasses.asdict(_rulebook()), "brand_dir": os.environ.get("BRAND_DIR") or "brand"}
 
 
 @app.get("/markets")

@@ -962,7 +962,7 @@ def test_run_endpoint_creates_the_run_folder(env):
 def test_rulebook_edit_and_lint_endpoints(env):
     c = env["client"]
     rb = c.get("/rulebook").json()
-    assert set(rb) == {"brand", "disclaimer", "claims", "shots", "banned_words", "banned_media", "look_fallback", "tone", "category", "markets"}
+    assert set(rb) == {"brand", "disclaimer", "claims", "shots", "banned_words", "banned_media", "look_fallback", "tone", "category", "markets", "brand_dir"}
     assert rb["disclaimer"] == DISCLAIMER and "cure" in rb["banned_words"] and isinstance(rb["claims"], list) and len(rb["shots"]) >= 4
     edit = c.get("/edit").json()
     assert edit["endcard_s"] == 1.5 and edit["cutaway_s"] == 3.0 and edit["H1"]["15"] == ["S1", "S2", "slot1", "S4", "S5"]
@@ -971,6 +971,16 @@ def test_rulebook_edit_and_lint_endpoints(env):
     assert r == {"hits": [[], ["cure", "guaranteed"], ["100%"], ["doctor recommended"]]}
     assert c.post("/lint", json={"texts": []}).json() == {"hits": []}
     assert c.post("/lint", json={}).status_code == 422
+
+
+def test_rulebook_names_its_brand_dir(env, monkeypatch):
+    """n8n compares this with the brief form's Brand folder: a mismatch would run Merra against Restfield's rulebook (final review 12-03)."""
+    c = env["client"]
+    monkeypatch.delenv("BRAND_DIR", raising=False)
+    assert c.get("/rulebook").json()["brand_dir"] == "brand"
+    monkeypatch.setenv("BRAND_DIR", "brands/weight")
+    rb = c.get("/rulebook").json()
+    assert rb["brand_dir"] == "brands/weight" and rb["brand"] == "Merra" and rb["markets"]["DE"]["disclaimer"]
 
 
 BRACKETS = ["(", ")", "\uff08", "\uff09", "[", "]", "{", "}", "\u3010", "\u3011", "<", ">"]

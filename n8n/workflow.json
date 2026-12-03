@@ -247,7 +247,7 @@
    ],
    "parameters": {
     "mode": "runOnceForAllItems",
-    "jsCode": "// The end card shows the rulebook's disclaimer, so the brief's must be that text (case, spacing and punctuation ignored).\nconst prev = $('Run: restore').first();\nconst S = prev.json;\nconst rb = $input.first().json;\nconst norm = (s) => String(s).toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();\nif (norm(S.brief.disclaimer) !== norm(rb.disclaimer)) throw new Error(\"the brief's disclaimer differs from the approved one in the rulebook\");\nreturn [{ json: { ...S, rulebook: rb, disclaimer: rb.disclaimer }, binary: prev.binary }];\n"
+    "jsCode": "// The rulebook (word lists, judge rules, disclaimers) comes from the media service's BRAND_DIR, the logo and music from the form's\n// Brand folder: the two must be the same brand, or a Merra brief would run on Restfield's rules (final review 12-03).\nconst prev = $('Run: restore').first();\nconst S = prev.json;\nconst rb = $input.first().json;\nconst want = S.brand_dir || 'brand';\nif (rb.brand_dir !== want) throw new Error('the media service reads the rulebook in ' + rb.brand_dir + ' but the brief\\'s Brand folder is ' + want + ': set BRAND_DIR=' + want + ' in docker/.env and restart media, or pick the other folder');\n// Every ticked market needs its own disclaimer in the rulebook: the end card would otherwise fall back to the English one.\nfor (const m of (S.markets || []).filter((x) => x !== 'en-AU')) {\n  const lang = String(m).split('-')[0].toUpperCase();\n  if (!((rb.markets || {})[lang] || {}).disclaimer) throw new Error('the rulebook in ' + want + ' has no ' + lang + ' disclaimer for the ticked market ' + m);\n}\n// The end card shows the rulebook's disclaimer, so the brief's must be that text (case, spacing and punctuation ignored).\nconst norm = (s) => String(s).toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();\nif (norm(S.brief.disclaimer) !== norm(rb.disclaimer)) throw new Error(\"the brief's disclaimer differs from the approved one in the rulebook\");\nreturn [{ json: { ...S, rulebook: rb, disclaimer: rb.disclaimer }, binary: prev.binary }];\n"
    }
   },
   {
@@ -3956,6 +3956,85 @@
    }
   },
   {
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "const MODEL = 'google/gemini-4-argon';\n// The shorter rewrites take the same compliance path as every line (spec §4): the word list (Fit: lint), then this judge.\n// A rewrite that hit the word list is dropped without asking; a rewrite the judge fails is dropped too (a second rewrite would need another length check).\nconst A = $('Fit: shorten apply').first().json;\nconst hits = $input.first().json.hits || [];\nconst rb = A.rulebook;\nconst n = A.rewrites.length;\nconst hitAt = (i) => { const k = (A.lint_back_of || []).indexOf(i); return [...(hits[i] || []), ...(k >= 0 ? (hits[n + k] || []) : [])]; };\nconst NAME = { EN: 'English (Australia)', DE: 'German (Germany)', JA: 'Japanese (Japan)', ES: 'Spanish (Spain)' };\nconst id = (r) => r.lang + ':' + r.hook + ':' + r.length_s;\nconst judged = A.rewrites.filter((r, i) => !hitAt(i).length);\nif (!judged.length) return [{ json: { fit_judge_ids: [] } }];\nconst system = 'You are the compliance reviewer for ads of a fictional ' + rb.category + ' service. Prescription medicines may not be advertised to the public, and indirect pointers to a medicine count. Return only the JSON asked for.';\nconst user = [\n  'RULES',\n  'Tone: ' + rb.tone,\n  'Allowed ways to describe the service (approved claims): ' + rb.claims.map((c) => '\"' + c + '\"').join('; '),\n  'No testimonial-style or first-person lines. No outcome, result or cure, no promise of a result, no medical-treatment pointers, no prices, offers or urgency, no numbers. No brackets.',\n  'The lines are spoken over pictures that must not suggest: ' + (rb.banned_media || []).join('; ') + '.',\n  '',\n  'CHECK each voice-over line below (each was just shortened to fit its slot). Judge the meaning from the back-translation where there is one, the wording from the line. ok is true only when it follows every rule.',\n  '',\n  'ITEMS',\n  judged.map((r) => id(r) + ' [' + NAME[r.lang] + ' voice-over line]: ' + r.line + (r.lang === 'EN' ? '' : '\\n   back-translation: ' + A.market_lines[r.lang][r.hook].back)).join('\\n'),\n].join('\\n');\nconst props = {};\nfor (const r of judged) props[id(r)] = { type: 'object', additionalProperties: false, required: ['ok'], properties: { ok: { type: 'boolean' } } };\nconst schema = { type: 'object', additionalProperties: false, required: judged.map(id), properties: props };\nconst body = { model: MODEL, messages: [{ role: 'system', content: system }, { role: 'user', content: user }],\n  response_format: { type: 'json_schema', json_schema: { name: 'fit_compliance', strict: true, schema } } };\nreturn [{ json: { fit_judge_ids: judged.map(id), body } }];\n"
+   },
+   "id": "00000223-0000-4000-8000-000000000000",
+   "name": "Fit: judge prompt",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4370,
+    560
+   ]
+  },
+  {
+   "id": "00000224-0000-4000-8000-000000000000",
+   "name": "Fit: anything to judge?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    4600,
+    560
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.fit_judge_ids.length > 0 }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "00000225-0000-4000-8000-000000000000",
+   "name": "Fit: judge (LLM)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 3000,
+   "position": [
+    4830,
+    560
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://inference-api.nousresearch.com/v1/chat/completions",
+    "options": {
+     "timeout": 180000
+    },
+    "sendBody": true,
+    "contentType": "json",
+    "specifyBody": "json",
+    "jsonBody": "={{ $json.body }}",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "openAiApi"
+   },
+   "credentials": {
+    "openAiApi": {
+     "name": "Nous"
+    }
+   }
+  },
+  {
    "id": "00000217-0000-4000-8000-000000000000",
    "name": "Fit: recheck list",
    "type": "n8n-nodes-base.code",
@@ -3965,7 +4044,7 @@
     740
    ],
    "parameters": {
-    "jsCode": "// The rewrites that are clean go to /fit again; one that hits the word list is dropped. One item always leaves, so the second loop never starts empty.\nconst A = $('Fit: shorten apply').first().json;\nconst hits = $input.first().json.hits || [];\nconst hooks = JSON.parse(JSON.stringify(A.hooks || [])), ml = JSON.parse(JSON.stringify(A.market_lines || {}));\nconst dropped = [...(A.dropped_lines || [])];\nconst items = [];\nconst n = A.rewrites.length;\nconst hitAt = (i) => { const k = (A.lint_back_of || []).indexOf(i); return [...(hits[i] || []), ...(k >= 0 ? (hits[n + k] || []).map((w) => w + ' (in the back-translation)') : [])]; };\nA.rewrites.forEach((r, i) => {\n  if (hitAt(i).length) {\n    if (r.lang === 'EN') delete hooks.find((h) => h.id === r.hook).lines[String(r.length_s)]; else delete ml[r.lang][r.hook];\n    dropped.push({ lang: r.lang, hook: r.hook, length_s: r.length_s, reason: 'the shorter rewrite hits the word list (' + hitAt(i).join(', ') + ')' });\n    return;\n  }\n  const version = r.hook + '_' + r.length_s + 'S_9X16' + (r.lang === 'EN' ? '' : '_' + r.lang);\n  items.push({ lang: r.lang, hook: r.hook, length_s: r.length_s, line: r.line, body: { run_id: A.run_id, version, vo_text: r.line, voice: A.voice_mode === 'real' ? 'runpod' : 'stub' } });\n});\nconst carry = { hooks, market_lines: ml, dropped_lines: dropped };\nif (!items.length) return [{ json: { empty: true, carry } }];\nreturn items.map((it) => ({ json: { ...it, carry } }));\n"
+    "jsCode": "// The rewrites that are clean go to /fit again; one that hits the word list or fails the judge is dropped. One item always leaves, so the second loop never starts empty.\nconst llmText = (r) => { const c = r && r.choices && r.choices[0] && r.choices[0].message ? r.choices[0].message.content : ''; return Array.isArray(c) ? c.map((p) => (p && p.text) || '').join('') : String(c == null ? '' : c); };\nconst parseJson = (s) => JSON.parse(String(s).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```\\s*$/, ''));\nconst A = $('Fit: shorten apply').first().json;\nconst hits = $('Fit: lint').first().json.hits || [];\nconst judgeIds = $('Fit: judge prompt').first().json.fit_judge_ids || [];\nconst ans = $input.first().json;          // the judge's answer, or the judge prompt's item when nothing was judged\nlet judge = {};\nif (judgeIds.length) { try { judge = parseJson(llmText(ans)); } catch (e) { throw new Error('fit judge: the model did not return JSON (' + e.message + ')'); } }\nif (!judge || typeof judge !== 'object') throw new Error('fit judge: the model did not return a JSON object');\nconst llm_usd = (A.llm_usd || 0) + (judgeIds.length ? Number((ans.usage && ans.usage.cost) || 0) : 0);\nconst hooks = JSON.parse(JSON.stringify(A.hooks || [])), ml = JSON.parse(JSON.stringify(A.market_lines || {}));\nconst dropped = [...(A.dropped_lines || [])];\nconst items = [];\nconst n = A.rewrites.length;\nconst hitAt = (i) => { const k = (A.lint_back_of || []).indexOf(i); return [...(hits[i] || []), ...(k >= 0 ? (hits[n + k] || []).map((w) => w + ' (in the back-translation)') : [])]; };\nA.rewrites.forEach((r, i) => {\n  if (hitAt(i).length) {\n    if (r.lang === 'EN') delete hooks.find((h) => h.id === r.hook).lines[String(r.length_s)]; else delete ml[r.lang][r.hook];\n    dropped.push({ lang: r.lang, hook: r.hook, length_s: r.length_s, reason: 'the shorter rewrite hits the word list (' + hitAt(i).join(', ') + ')' });\n    return;\n  }\n  const v = judge[r.lang + ':' + r.hook + ':' + r.length_s];\n  if (!(v && v.ok === true)) {\n    if (r.lang === 'EN') delete hooks.find((h) => h.id === r.hook).lines[String(r.length_s)]; else delete ml[r.lang][r.hook];\n    dropped.push({ lang: r.lang, hook: r.hook, length_s: r.length_s, reason: 'the shorter rewrite failed the compliance judge' });\n    return;\n  }\n  const version = r.hook + '_' + r.length_s + 'S_9X16' + (r.lang === 'EN' ? '' : '_' + r.lang);\n  items.push({ lang: r.lang, hook: r.hook, length_s: r.length_s, line: r.line, body: { run_id: A.run_id, version, vo_text: r.line, voice: A.voice_mode === 'real' ? 'runpod' : 'stub' } });\n});\nconst carry = { hooks, market_lines: ml, dropped_lines: dropped, llm_usd };\nif (!items.length) return [{ json: { empty: true, carry } }];\nreturn items.map((it) => ({ json: { ...it, carry } }));\n"
    }
   },
   {
@@ -4069,7 +4148,7 @@
     860
    ],
    "parameters": {
-    "jsCode": "const versionsOf = (M, lang, h, l) => ((M[lang] || {}).formats || ['9X16']).map((f) => h + '_' + l + 'S_' + f + (lang === 'EN' ? '' : '_' + lang));\nconst dropLine = (hooks, ml, lang, h, l) => {\n  if (lang === 'EN') { const hk = hooks.find((x) => x.id === h); if (hk && hk.lines) delete hk.lines[String(l)]; }\n  else if (ml[lang]) delete ml[lang][h];\n};\nconst ratioText = (r) => String(Math.round(Number(r) * 100) / 100);\n// After the one shorter rewrite: a line still long (or whose check failed, or whose read-back missed) is dropped and deleted from the hooks / market_lines.\nconst A = $('Fit: shorten apply').first().json;\nconst M = $('Markets: get matrix').first().json;\nconst items = $input.all().map((i) => i.json);\nconst carry = items[0].carry;\nconst hooks = JSON.parse(JSON.stringify(carry.hooks)), ml = JSON.parse(JSON.stringify(carry.market_lines));\nconst dropped = [...carry.dropped_lines];\nconst fit = { ...(A.fit || {}) };\nfor (const it of items) {\n  if (it.empty) continue;\n  const f = it.fit || {};\n  const entry = { verdict: f.verdict, ratio: f.ratio == null ? null : f.ratio };\n  if (f.readback) entry.readback = f.readback;\n  if (f.error) entry.error = f.error;\n  for (const v of versionsOf(M, it.lang, it.hook, it.length_s)) fit[v] = entry;\n  let reason = null;\n  if (f.readback === 'miss') reason = 'voice-over read-back failed after one retake';\n  else if (f.verdict === 'long') reason = 'voice-over ' + ratioText(f.ratio) + 'x its slot after one shorter rewrite';\n  else if (f.verdict === 'error') reason = 'voice-over length check failed after one shorter rewrite (' + f.error + ')';\n  if (!reason) continue;\n  dropLine(hooks, ml, it.lang, it.hook, it.length_s);\n  dropped.push({ lang: it.lang, hook: it.hook, length_s: it.length_s, reason });\n}\nconst { body, lint_body, rewrites, carry: _c, empty, ...rest } = A;\nreturn [{ json: { ...rest, hooks, market_lines: ml, dropped_lines: dropped, fit } }];\n"
+    "jsCode": "const versionsOf = (M, lang, h, l) => ((M[lang] || {}).formats || ['9X16']).map((f) => h + '_' + l + 'S_' + f + (lang === 'EN' ? '' : '_' + lang));\nconst dropLine = (hooks, ml, lang, h, l) => {\n  if (lang === 'EN') { const hk = hooks.find((x) => x.id === h); if (hk && hk.lines) delete hk.lines[String(l)]; }\n  else if (ml[lang]) delete ml[lang][h];\n};\nconst ratioText = (r) => String(Math.round(Number(r) * 100) / 100);\n// After the one shorter rewrite: a line still long (or whose check failed, or whose read-back missed) is dropped and deleted from the hooks / market_lines.\nconst A = $('Fit: shorten apply').first().json;\nconst M = $('Markets: get matrix').first().json;\nconst items = $input.all().map((i) => i.json);\nconst carry = items[0].carry;\nconst hooks = JSON.parse(JSON.stringify(carry.hooks)), ml = JSON.parse(JSON.stringify(carry.market_lines));\nconst dropped = [...carry.dropped_lines];\nconst fit = { ...(A.fit || {}) };\nfor (const it of items) {\n  if (it.empty) continue;\n  const f = it.fit || {};\n  const entry = { verdict: f.verdict, ratio: f.ratio == null ? null : f.ratio };\n  if (f.readback) entry.readback = f.readback;\n  if (f.error) entry.error = f.error;\n  for (const v of versionsOf(M, it.lang, it.hook, it.length_s)) fit[v] = entry;\n  let reason = null;\n  if (f.readback === 'miss') reason = 'voice-over read-back failed after one retake';\n  else if (f.verdict === 'long') reason = 'voice-over ' + ratioText(f.ratio) + 'x its slot after one shorter rewrite';\n  else if (f.verdict === 'error') reason = 'voice-over length check failed after one shorter rewrite (' + f.error + ')';\n  if (!reason) continue;\n  dropLine(hooks, ml, it.lang, it.hook, it.length_s);\n  dropped.push({ lang: it.lang, hook: it.hook, length_s: it.length_s, reason });\n}\nconst { body, lint_body, rewrites, carry: _c, empty, ...rest } = A;\nreturn [{ json: { ...rest, hooks, market_lines: ml, dropped_lines: dropped, fit, llm_usd: carry.llm_usd != null ? carry.llm_usd : rest.llm_usd } }];\n"
    }
   }
  ],
@@ -6152,7 +6231,7 @@
    "main": [
     [
      {
-      "node": "Fit: recheck list",
+      "node": "Fit: judge prompt",
       "type": "main",
       "index": 0
      }
@@ -6233,6 +6312,46 @@
     [
      {
       "node": "Look: from the brief?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: judge prompt": {
+   "main": [
+    [
+     {
+      "node": "Fit: anything to judge?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: anything to judge?": {
+   "main": [
+    [
+     {
+      "node": "Fit: judge (LLM)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Fit: recheck list",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fit: judge (LLM)": {
+   "main": [
+    [
+     {
+      "node": "Fit: recheck list",
       "type": "main",
       "index": 0
      }

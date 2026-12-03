@@ -134,23 +134,58 @@ const throws = async (p) => { try { await p; return ''; } catch (e) { return e.m
   const sa = (await run(wf, 'Fit: shorten apply', { nodes: { 'Fit: shorten prompt': SP }, input: { choices: [{ message: { content: JSON.stringify({ 'EN:H1:6': { line: 'short a', back: '' }, 'EN:H2:6': { line: 'line ENH26', back: '' } }) } }], usage: { cost: 0.002 } } }))[0].json;
   ok(sa.hooks[0].lines['6'] === 'short a' && sa.lint_body.texts.join() === 'short a' && sa.lint_body.langs.join() === 'EN', 'shorter line applied and sent to lint');
   ok(sa.dropped_lines.some((d) => d.hook === 'H2' && d.length_s === 6) && !sa.hooks[1].lines['6'], 'a line the model did not shorten is dropped');
-  const rc = await run(wf, 'Fit: recheck list', { nodes: { 'Fit: shorten apply': sa }, input: { hits: [[]] } });
+  // Fit: judge prompt — the shorter rewrites meet the LLM judge (final review 12-03: they went to the word list only)
+  const judgeAns = (o, cost = 0) => ({ choices: [{ message: { content: JSON.stringify(o) } }], usage: { cost } });
+  const fjp = (await run(wf, 'Fit: judge prompt', { nodes: { 'Fit: shorten apply': sa }, input: { hits: [[]] } }))[0].json;
+  const jsch = fjp.body.response_format.json_schema.schema;
+  ok(fjp.fit_judge_ids.join() === 'EN:H1:6' && Object.keys(jsch.properties).join() === 'EN:H1:6' && jsch.properties['EN:H1:6'].required.join() === 'ok'
+    && fjp.body.messages[1].content.includes('short a') && fjp.body.messages[1].content.includes('Talk to a clinician from home'), 'a clean rewrite goes to the judge with the approved claims');
+  const jph = (await run(wf, 'Fit: judge prompt', { nodes: { 'Fit: shorten apply': sa }, input: { hits: [['bad']] } }))[0].json;
+  ok(jph.fit_judge_ids.length === 0 && !('body' in jph), 'a word-list hit is dropped without asking the judge');
+  const anyJudge = new Function('$json', 'return (' + wf.nodes.find((n) => n.name === 'Fit: anything to judge?').parameters.conditions.conditions[0].leftValue.replace(/^=\{\{/, '').replace(/\}\}$/, '') + ');');
+  ok(anyJudge(fjp) === true && anyJudge(jph) === false, 'Fit: anything to judge? reads the id list');
+  const rcNodes = (hits, ids) => ({ 'Fit: shorten apply': sa, 'Fit: lint': { hits }, 'Fit: judge prompt': { fit_judge_ids: ids } });
+  const rc = await run(wf, 'Fit: recheck list', { nodes: rcNodes([[]], ['EN:H1:6']), input: judgeAns({ 'EN:H1:6': { ok: true } }, 0.003) });
+  ok(rc[0].json.carry.llm_usd === sa.llm_usd + 0.003, 'the judge call is costed');
+  const rj = await run(wf, 'Fit: recheck list', { nodes: rcNodes([[]], ['EN:H1:6']), input: judgeAns({ 'EN:H1:6': { ok: false } }) });
+  ok(rj.length === 1 && rj[0].json.empty === true && !rj[0].json.carry.hooks[0].lines['6'] && rj[0].json.carry.dropped_lines.some((d) => d.hook === 'H1' && /judge/.test(d.reason)), 'a rewrite the judge fails is dropped');
+  const rn = await run(wf, 'Fit: recheck list', { nodes: rcNodes([[]], ['EN:H1:6']), input: judgeAns({}) });
+  ok(rn[0].json.empty === true, 'no judge answer for a rewrite: dropped (fail closed)');
+  ok(/fit judge: the model did not return JSON/.test(await throws(run(wf, 'Fit: recheck list', { nodes: rcNodes([[]], ['EN:H1:6']), input: { choices: [{ message: { content: 'nope' } }] } }))), 'a judge answer that is not JSON stops the run');
   ok(rc.length === 1 && rc[0].json.body.version === 'H1_6S_9X16' && rc[0].json.carry.hooks[0].lines['6'] === 'short a', 'clean rewrite goes to /fit again');
-  const rh = await run(wf, 'Fit: recheck list', { nodes: { 'Fit: shorten apply': sa }, input: { hits: [['bad']] } });
+  const rh = await run(wf, 'Fit: recheck list', { nodes: rcNodes([['bad']], []), input: jph });
   ok(rh.length === 1 && rh[0].json.empty === true && rh[0].json.carry.dropped_lines.some((d) => d.hook === 'H1' && /bad/.test(d.reason)) && !rh[0].json.carry.hooks[0].lines['6'], 'a rewrite that hits the word list is dropped; one marker item keeps the flow alive');
   // a shortened market line brings a new back-translation: it is linted in English and a hit drops the line
   const SPM = { run_id: 'r1', voice_mode: 'stub', llm_usd: 0, hooks: [], dropped_lines: [], market_lines: { DE: { H1: { line: 'eine lange Zeile hier', back: 'a long line here' } } },
     fit_long: [{ lang: 'DE', hook: 'H1', length_s: 15, line: 'eine lange Zeile hier', ratio: 1.2 }] };
   const sm = (await run(wf, 'Fit: shorten apply', { nodes: { 'Fit: shorten prompt': SPM }, input: { choices: [{ message: { content: JSON.stringify({ 'DE:H1:15': { line: 'kurz', back: 'short, with medication' } }) } }] } }))[0].json;
   ok(sm.lint_body.texts.join('|') === 'kurz|short, with medication' && sm.lint_body.langs.join() === 'DE,EN' && sm.lint_back_of.join() === '0', 'the new back-translation goes to lint in English');
-  const rm = await run(wf, 'Fit: recheck list', { nodes: { 'Fit: shorten apply': sm }, input: { hits: [[], ['medication']] } });
+  const rm = await run(wf, 'Fit: recheck list', { nodes: { 'Fit: shorten apply': sm, 'Fit: lint': { hits: [[], ['medication']] }, 'Fit: judge prompt': { fit_judge_ids: [] } }, input: {} });
+  const jpm = (await run(wf, 'Fit: judge prompt', { nodes: { 'Fit: shorten apply': { ...sm, rulebook: S.rulebook } }, input: { hits: [[], []] } }))[0].json;
+  ok(jpm.fit_judge_ids.join() === 'DE:H1:15' && /kurz[\s\S]*back-translation: short, with medication/.test(jpm.body.messages[1].content), 'a shortened market line is judged with its back-translation');
   ok(rm.length === 1 && rm[0].json.empty === true && !rm[0].json.carry.market_lines.DE.H1 && rm[0].json.carry.dropped_lines.some((d) => /medication/.test(d.reason)), 'a back-translation hit drops the shortened line');
   const fin = (await run(wf, 'Fit: final', { nodes: { 'Fit: shorten apply': sa, 'Markets: get matrix': M }, inputs: [{ ...rc[0].json, fit: { verdict: 'long', ratio: 1.2 } }] }))[0].json;
   ok(fin.dropped_lines.some((d) => d.hook === 'H1' && d.reason === 'voice-over 1.2x its slot after one shorter rewrite') && !fin.hooks[0].lines['6'] && !('carry' in fin) && !('lint_body' in fin) && !('fit_long' in fin), 'still long after the rewrite: dropped, scratch removed');
   const fin2 = (await run(wf, 'Fit: final', { nodes: { 'Fit: shorten apply': sa, 'Markets: get matrix': M }, inputs: [{ ...rc[0].json, fit: { verdict: 'fits', ratio: 0.9, readback: 'ok' } }] }))[0].json;
+  ok(fin2.llm_usd === sa.llm_usd + 0.003, 'final keeps the judge cost');
   ok(fin2.hooks[0].lines['6'] === 'short a' && fin2.fit.H1_6S_1X1.verdict === 'fits' && fin2.fit.H1_6S_16X9.ratio === 0.9, 'a fit after the rewrite is kept and recorded');
   const fin3 = (await run(wf, 'Fit: final', { nodes: { 'Fit: shorten apply': sa, 'Markets: get matrix': M }, inputs: [{ ...rh[0].json }] }))[0].json;
   ok(fin3.dropped_lines.length === sa.dropped_lines.length + 1 && !('empty' in fin3), 'empty recheck: final passes the state on');
+  const to = (from, out = 0) => ((wf.connections[from] || {}).main[out] || []).map((c) => c.node).join();
+  ok(to('Fit: lint') === 'Fit: judge prompt' && to('Fit: judge prompt') === 'Fit: anything to judge?' && to('Fit: anything to judge?', 0) === 'Fit: judge (LLM)'
+    && to('Fit: anything to judge?', 1) === 'Fit: recheck list' && to('Fit: judge (LLM)') === 'Fit: recheck list', 'lint -> judge -> recheck, skipping the judge when nothing is left');
+  const jl = wf.nodes.find((n) => n.name === 'Fit: judge (LLM)');
+  ok(jl.parameters.url === wf.nodes.find((n) => n.name === 'Fit: shorten (LLM)').parameters.url && jl.credentials.openAiApi.name === 'Nous', 'the judge calls the same model endpoint');
+  // Disclaimer: must match the rulebook — the media service's rulebook must be the brief's brand folder, and every ticked market needs its disclaimer
+  const DIS = 'Not medical advice.';
+  const RS = { brief: { disclaimer: DIS }, brand_dir: 'brands/weight', markets: ['en-AU', 'de-DE'] };
+  const RB = { brand: 'Merra', disclaimer: DIS, brand_dir: 'brands/weight', markets: { DE: { banned: [], disclaimer: 'Keine medizinische Beratung.' } } };
+  const dm = (st, rb) => run(wf, 'Disclaimer: must match the rulebook', { nodes: { 'Run: restore': st }, input: rb });
+  ok((await dm(RS, RB))[0].json.rulebook.brand === 'Merra', 'matching brand folder and market disclaimers pass');
+  ok(/brand folder/i.test(await throws(dm(RS, { ...RB, brand_dir: 'brand' }))), 'a media service on another brand folder stops the run');
+  ok(/brand folder/i.test(await throws(dm({ ...RS, brand_dir: 'brand' }, RB))), 'a brief on the default folder against the weight rulebook stops the run');
+  ok(/ja-JP/.test(await throws(dm({ ...RS, markets: ['en-AU', 'ja-JP'] }, RB))), 'a ticked market without a disclaimer in the rulebook stops the run');
+  ok((await dm({ ...RS, brand_dir: undefined, markets: ['en-AU'] }, { ...RB, brand_dir: 'brand' }))[0].json.disclaimer === DIS, 'an older state with no brand_dir means the default folder');
   // Brand folder field
   const bf = wf.nodes.find((n) => n.name === 'Brief form').parameters.formFields.values.find((f) => f.fieldLabel === 'Brand folder');
   ok(bf.fieldType === 'dropdown' && bf.fieldOptions.values.map((o) => o.option).join() === 'brand,brands/weight' && !bf.requiredField, 'Brand folder dropdown');
