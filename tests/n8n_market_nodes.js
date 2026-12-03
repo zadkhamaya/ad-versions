@@ -6,10 +6,12 @@ const wf = JSON.parse(fs.readFileSync(path.join(dir, 'workflow.json'), 'utf8'));
 const src = (w, name) => w.nodes.find((n) => n.name === name).parameters.jsCode;
 const AF = Object.getPrototypeOf(async function () {}).constructor;
 async function run(w, name, { nodes = {}, input = {}, inputs = null, binary = null, exec = '77', items = {} }) {
+  const each = (w.nodes.find((n) => n.name === name).parameters.mode) === 'runOnceForEachItem';
+  const noItem = () => { throw new Error('.item is only available in runOnceForEachItem mode (' + name + ')'); };
   const fn = new AF('$', '$input', '$execution', 'Buffer', 'require', src(w, name));
   const ctx = { helpers: { getBinaryDataBuffer: async () => Buffer.from(binary.text), prepareBinaryData: async (b, n) => ({ size: b.length, name: n, text: b.toString() }) } };
-  const $ = (n) => { if (!(n in nodes)) throw new Error("Node '" + n + "' hasn't been executed"); return { first: () => ({ json: nodes[n] }), all: () => [{ json: nodes[n] }], item: { json: items[n] || nodes[n] } }; };
-  const $input = { first: () => ({ json: input, binary: binary ? { data: {} } : undefined }), all: () => (inputs || [input]).map((j) => ({ json: j })), item: { json: input } };
+  const $ = (n) => { if (!(n in nodes)) throw new Error("Node '" + n + "' hasn't been executed"); return { first: () => ({ json: nodes[n] }), all: () => [{ json: nodes[n] }], get item() { if (!each) noItem(); return { json: items[n] || nodes[n] }; } }; };
+  const $input = { first: () => ({ json: input, binary: binary ? { data: {} } : undefined }), all: () => (inputs || [input]).map((j) => ({ json: j })), get item() { if (!each) noItem(); return { json: input }; } };
   return fn.call(ctx, $, $input, { id: exec }, Buffer, require);
 }
 let fails = 0;
@@ -139,5 +141,15 @@ const throws = async (p) => { try { await p; return ''; } catch (e) { return e.m
   ok(bf.fieldType === 'dropdown' && bf.fieldOptions.values.map((o) => o.option).join() === 'brand,brands/weight' && !bf.requiredField, 'Brand folder dropdown');
   const bd = async (v) => (await run(wf, 'Run: ids and brief', { input: { Brand: 'M', Product: 'p', Offer: 'o', 'Key message 1': 'a', 'Key message 2': 'b', 'Key message 3': 'c', 'Shot list': 'S1', 'Source clip link': 'https://example.com/a.mp4', ...(v ? { 'Brand folder': v } : {}) } }))[0].json.brand_dir;
   ok(await bd() === 'brand' && await bd('brands/weight') === 'brands/weight' && await bd('../x') === 'brand', 'brand_dir: default brand, weight, anything else falls back');
+  // Fit: result / result 2 pair the loop item with the answer: they must run once for each item
+  for (const nm of ['Fit: result', 'Fit: result 2']) ok(wf.nodes.find((n) => n.name === nm).parameters.mode === 'runOnceForEachItem', nm + ' runs once for each item');
+  const loopItem = { lang: 'EN', hook: 'H1', length_s: 6, line: 'x', body: { version: 'H1_6S_9X16' } };
+  let fr = (await run(wf, 'Fit: result', { nodes: { 'Fit: loop': loopItem }, input: { statusCode: 200, body: { verdict: 'long', ratio: 1.3, readback: 'ok' } } })).json;
+  ok(fr.fit.verdict === 'long' && fr.hook === 'H1', 'Fit: result keeps the answer');
+  fr = (await run(wf, 'Fit: result 2', { nodes: { 'Fit: loop 2': loopItem }, input: { error: { message: 'timeout of 900000ms exceeded' } } })).json;
+  ok(fr.fit.verdict === 'error' && /timeout/.test(fr.fit.error), 'a timeout (continueRegularOutput error item) becomes an error verdict');
+  for (const nm of ['Fit: POST /fit', 'Fit: POST /fit 2']) ok(wf.nodes.find((n) => n.name === nm).onError === 'continueRegularOutput', nm + ' continues on error');
+  const names = new Set(wf.nodes.map((n) => n.name));
+  ok(Object.entries(wf.connections).every(([k, v]) => names.has(k) && v.main.every((o) => o.every((t) => names.has(t.node)))), 'every connection points at a node');
   process.exit(fails ? 1 : 0);
 })();

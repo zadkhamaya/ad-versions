@@ -3813,7 +3813,8 @@
     "contentType": "json",
     "specifyBody": "json",
     "jsonBody": "={{ $json.body }}"
-   }
+   },
+   "onError": "continueRegularOutput"
   },
   {
    "id": "00000210-0000-4000-8000-000000000000",
@@ -3825,7 +3826,8 @@
     980
    ],
    "parameters": {
-    "jsCode": "const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\nconst httpFail = (r) => {\n  if (r.error) return clip(typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)), 300);\n  const b = r.body;\n  if (b && typeof b === 'object') {\n    if (typeof b.error === 'string') return clip(b.error, 300);\n    if (typeof b.detail === 'string') return clip(b.detail, 300);\n    if (Array.isArray(b.detail)) return clip(b.detail.map((d) => (d.loc ? d.loc.join('.') + ': ' : '') + (d.msg || '')).join('; '), 300);\n  }\n  return 'HTTP ' + r.statusCode;\n};\nconst httpOk = (r) => !r.error && r.statusCode >= 200 && r.statusCode < 300 && r.body && typeof r.body === 'object';\n// POST /fit answered (or did not): an error is a verdict of its own and counts as too long, never a stop.\nconst it = $('Fit: loop').item.json;\nconst r = $input.item.json;\nreturn { json: { ...it, fit: httpOk(r) ? r.body : { verdict: 'error', error: httpFail(r) } } };\n"
+    "jsCode": "const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\nconst httpFail = (r) => {\n  if (r.error) return clip(typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)), 300);\n  const b = r.body;\n  if (b && typeof b === 'object') {\n    if (typeof b.error === 'string') return clip(b.error, 300);\n    if (typeof b.detail === 'string') return clip(b.detail, 300);\n    if (Array.isArray(b.detail)) return clip(b.detail.map((d) => (d.loc ? d.loc.join('.') + ': ' : '') + (d.msg || '')).join('; '), 300);\n  }\n  return 'HTTP ' + r.statusCode;\n};\nconst httpOk = (r) => !r.error && r.statusCode >= 200 && r.statusCode < 300 && r.body && typeof r.body === 'object';\n// POST /fit answered (or did not): an error is a verdict of its own and counts as too long, never a stop.\nconst it = $('Fit: loop').item.json;\nconst r = $input.item.json;\nreturn { json: { ...it, fit: httpOk(r) ? r.body : { verdict: 'error', error: httpFail(r) } } };\n",
+    "mode": "runOnceForEachItem"
    }
   },
   {
@@ -3838,7 +3840,7 @@
     740
    ],
    "parameters": {
-    "jsCode": "const versionsOf = (M, lang, h, l) => ((M[lang] || {}).formats || ['9X16']).map((f) => h + '_' + l + 'S_' + f + (lang === 'EN' ? '' : '_' + lang));\nconst dropLine = (hooks, ml, lang, h, l) => {\n  if (lang === 'EN') { const hk = hooks.find((x) => x.id === h); if (hk && hk.lines) delete hk.lines[String(l)]; }\n  else if (ml[lang]) delete ml[lang][h];\n};\nconst ratioText = (r) => String(Math.round(Number(r) * 100) / 100);\n// Every line is back from /fit: the verdict goes to all the format ids of its line; a read-back miss drops the line, a long (or failed) check goes to the shorten pass.\nconst S = $('Markets: done').first().json;\nconst M = $('Markets: get matrix').first().json;\nconst items = $input.all().map((i) => i.json);\nconst hooks = JSON.parse(JSON.stringify(S.hooks || [])), ml = JSON.parse(JSON.stringify(S.market_lines || {}));\nconst fit = {}, long = [], dropped = [...(S.dropped_lines || [])];\nfor (const it of items) {\n  const f = it.fit || {};\n  const entry = { verdict: f.verdict, ratio: f.ratio == null ? null : f.ratio };\n  if (f.readback) entry.readback = f.readback;\n  if (f.error) entry.error = f.error;\n  for (const v of versionsOf(M, it.lang, it.hook, it.length_s)) fit[v] = entry;\n  if (f.readback === 'miss') {\n    dropLine(hooks, ml, it.lang, it.hook, it.length_s);\n    dropped.push({ lang: it.lang, hook: it.hook, length_s: it.length_s, reason: 'voice-over read-back failed after one retake' });\n    continue;\n  }\n  if (f.verdict === 'long' || f.verdict === 'error') long.push({ lang: it.lang, hook: it.hook, length_s: it.length_s, line: it.line, ratio: f.ratio == null ? null : f.ratio, error: f.error || null });\n}\nconst { body, ...rest } = S;\nreturn [{ json: { ...rest, hooks, market_lines: ml, fit, dropped_lines: dropped, ...(long.length ? { fit_long: long } : {}) } }];\n"
+    "jsCode": "const versionsOf = (M, lang, h, l) => ((M[lang] || {}).formats || ['9X16']).map((f) => h + '_' + l + 'S_' + f + (lang === 'EN' ? '' : '_' + lang));\nconst dropLine = (hooks, ml, lang, h, l) => {\n  if (lang === 'EN') { const hk = hooks.find((x) => x.id === h); if (hk && hk.lines) delete hk.lines[String(l)]; }\n  else if (ml[lang]) delete ml[lang][h];\n};\n// Every line is back from /fit: the verdict goes to all the format ids of its line; a read-back miss drops the line, a long (or failed) check goes to the shorten pass.\nconst S = $('Markets: done').first().json;\nconst M = $('Markets: get matrix').first().json;\nconst items = $input.all().map((i) => i.json);\nconst hooks = JSON.parse(JSON.stringify(S.hooks || [])), ml = JSON.parse(JSON.stringify(S.market_lines || {}));\nconst fit = {}, long = [], dropped = [...(S.dropped_lines || [])];\nfor (const it of items) {\n  const f = it.fit || {};\n  const entry = { verdict: f.verdict, ratio: f.ratio == null ? null : f.ratio };\n  if (f.readback) entry.readback = f.readback;\n  if (f.error) entry.error = f.error;\n  for (const v of versionsOf(M, it.lang, it.hook, it.length_s)) fit[v] = entry;\n  if (f.readback === 'miss') {\n    dropLine(hooks, ml, it.lang, it.hook, it.length_s);\n    dropped.push({ lang: it.lang, hook: it.hook, length_s: it.length_s, reason: 'voice-over read-back failed after one retake' });\n    continue;\n  }\n  if (f.verdict === 'long' || f.verdict === 'error') long.push({ lang: it.lang, hook: it.hook, length_s: it.length_s, line: it.line, ratio: f.ratio == null ? null : f.ratio, error: f.error || null });\n}\nconst { body, ...rest } = S;\nreturn [{ json: { ...rest, hooks, market_lines: ml, fit, dropped_lines: dropped, ...(long.length ? { fit_long: long } : {}) } }];\n"
    }
   },
   {
@@ -3986,7 +3988,7 @@
      "conditions": [
       {
        "id": "c1",
-       "leftValue": "={{ $json.empty }}",
+       "leftValue": "={{ $json.empty === true }}",
        "rightValue": "",
        "operator": {
         "type": "boolean",
@@ -4040,7 +4042,8 @@
     "contentType": "json",
     "specifyBody": "json",
     "jsonBody": "={{ $json.body }}"
-   }
+   },
+   "onError": "continueRegularOutput"
   },
   {
    "id": "00000221-0000-4000-8000-000000000000",
@@ -4052,7 +4055,8 @@
     980
    ],
    "parameters": {
-    "jsCode": "const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\nconst httpFail = (r) => {\n  if (r.error) return clip(typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)), 300);\n  const b = r.body;\n  if (b && typeof b === 'object') {\n    if (typeof b.error === 'string') return clip(b.error, 300);\n    if (typeof b.detail === 'string') return clip(b.detail, 300);\n    if (Array.isArray(b.detail)) return clip(b.detail.map((d) => (d.loc ? d.loc.join('.') + ': ' : '') + (d.msg || '')).join('; '), 300);\n  }\n  return 'HTTP ' + r.statusCode;\n};\nconst httpOk = (r) => !r.error && r.statusCode >= 200 && r.statusCode < 300 && r.body && typeof r.body === 'object';\n// POST /fit answered (or did not): an error is a verdict of its own and counts as too long, never a stop.\nconst it = $('Fit: loop 2').item.json;\nconst r = $input.item.json;\nreturn { json: { ...it, fit: httpOk(r) ? r.body : { verdict: 'error', error: httpFail(r) } } };\n"
+    "jsCode": "const clip = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };\nconst httpFail = (r) => {\n  if (r.error) return clip(typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error)), 300);\n  const b = r.body;\n  if (b && typeof b === 'object') {\n    if (typeof b.error === 'string') return clip(b.error, 300);\n    if (typeof b.detail === 'string') return clip(b.detail, 300);\n    if (Array.isArray(b.detail)) return clip(b.detail.map((d) => (d.loc ? d.loc.join('.') + ': ' : '') + (d.msg || '')).join('; '), 300);\n  }\n  return 'HTTP ' + r.statusCode;\n};\nconst httpOk = (r) => !r.error && r.statusCode >= 200 && r.statusCode < 300 && r.body && typeof r.body === 'object';\n// POST /fit answered (or did not): an error is a verdict of its own and counts as too long, never a stop.\nconst it = $('Fit: loop 2').item.json;\nconst r = $input.item.json;\nreturn { json: { ...it, fit: httpOk(r) ? r.body : { verdict: 'error', error: httpFail(r) } } };\n",
+    "mode": "runOnceForEachItem"
    }
   },
   {
@@ -6002,67 +6006,7 @@
    "main": [
     [
      {
-      "node": "M",
-      "type": "main",
-      "index": 0
-     },
-     {
-      "node": "a",
-      "type": "main",
-      "index": 0
-     },
-     {
-      "node": "r",
-      "type": "main",
-      "index": 0
-     },
-     {
-      "node": "k",
-      "type": "main",
-      "index": 0
-     },
-     {
-      "node": "e",
-      "type": "main",
-      "index": 0
-     },
-     {
-      "node": "t",
-      "type": "main",
-      "index": 0
-     },
-     {
-      "node": "s",
-      "type": "main",
-      "index": 0
-     },
-     {
-      "node": ":",
-      "type": "main",
-      "index": 0
-     },
-     {
-      "node": " ",
-      "type": "main",
-      "index": 0
-     },
-     {
-      "node": "d",
-      "type": "main",
-      "index": 0
-     },
-     {
-      "node": "o",
-      "type": "main",
-      "index": 0
-     },
-     {
-      "node": "n",
-      "type": "main",
-      "index": 0
-     },
-     {
-      "node": "e",
+      "node": "Markets: done",
       "type": "main",
       "index": 0
      }
