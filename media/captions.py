@@ -42,15 +42,16 @@ def from_script(script, heard, lang="EN"):
     shown = []
     ref, owner = [], []                      # the script's normalised tokens, and the shown word each belongs to
     lead = ""                                # a tokenless word (an em dash) before any real word waits for the next one
+    sep = "" if lang == "JA" else " "        # Japanese has no spaces between phrases
     for w in units(script, lang):
         toks = qa.tokens(w, lang)
         if not toks:                         # nothing to say or time: it rides on the previous word, not a caption of its own
             if shown:
-                shown[-1] += " " + w
+                shown[-1] += sep + w
             else:
-                lead = (lead + " " + w).strip()
+                lead = (lead + sep + w).strip()
             continue
-        shown.append((lead + " " + w).strip())
+        shown.append((lead + sep + w).strip())
         lead = ""
         for t in toks:
             ref.append(t)
@@ -88,6 +89,12 @@ def from_script(script, heard, lang="EN"):
         step = (t1 - t0) / (j - i)
         out += [{"w": shown[i + n], "start": t0 + n * step, "end": t0 + (n + 1) * step} for n in range(j - i)]
         i = j
+    if lang == "JA":                          # phrases come in order: no phrase starts before the previous one ended
+        prev = 0.0
+        for x in out:
+            x["start"] = max(x["start"], prev)
+            x["end"] = max(x["end"], x["start"])
+            prev = x["end"]
     return out, wer
 
 

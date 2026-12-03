@@ -25,7 +25,21 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from media import captions, endcard, ffmpeg, match, naming, package, qa, reframe, rulebook, sheet, timeline, voice, whisper
 from media.safe import scrub_paths
 
+LANG_CODES = whisper.LANG_CODES
+MAX_TEMPO = 1.08
+
 ROOT = Path(__file__).resolve().parent.parent
+
+def _known_version(v: str) -> str:
+    """A version id must be one the markets config builds (e.g. H1_6S_9X16_DE is not): ValueError -> 422 with the reason."""
+    hook, length_s, fmt = naming.parse_version(v)
+    lang = naming.version_lang(v)
+    cfg = naming.load_markets(ROOT / "config" / "markets.yaml")
+    if (hook, length_s, fmt, lang) not in naming.market_matrix(cfg, list(naming.MARKETS)):
+        raise ValueError(f"version {v!r} is not in the version matrix of its market ({lang})")
+    return v
+
+
 RUN_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 
@@ -167,8 +181,7 @@ class RenderIn(BaseModel):
     @field_validator("version")
     @classmethod
     def _version(cls, v):
-        naming.parse_version(v)           # ValueError -> 422 with the reason
-        return v
+        return _known_version(v)           # ValueError -> 422 with the reason
 
     @field_validator("vo_text")
     @classmethod
@@ -185,6 +198,18 @@ class RenderIn(BaseModel):
         if bad:
             raise ValueError(f"unknown slot(s) {bad}; expected {list(SLOTS)}")
         return v
+
+
+class FitIn(BaseModel):
+    run_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    version: str
+    vo_text: str = Field(min_length=1, max_length=2000)
+    voice: Literal["runpod", "stub"] = "runpod"
+
+    @field_validator("version")
+    @classmethod
+    def _version(cls, v):
+        return _known_version(v)
 
 
 class FramesIn(BaseModel):
@@ -260,23 +285,26 @@ class TranscribeIn(BaseModel):
     @classmethod
     def _version(cls, v):
         if v is not None:
-            naming.parse_version(v)
+            _known_version(v)
         return v
 
 
 class LintIn(BaseModel):
     texts: list[str] = Field(max_length=200)
     voice: Optional[list[bool]] = None       # one flag per text: true = a spoken line, where any bracket is also a hit ("brackets")
+    langs: Optional[list[Literal["EN", "DE", "JA", "ES"]]] = None      # one language per text; default all EN
 
     @model_validator(mode="after")
     def _one_flag_per_text(self):
         if self.voice is not None and len(self.voice) != len(self.texts):
             raise ValueError("voice needs one flag per text")
+        if self.langs is not None and len(self.langs) != len(self.texts):
+            raise ValueError("langs needs one language per text")
         return self
 
 
 class SheetIn(BaseModel):
-    files: list[str] = Field(min_length=1, max_length=18)
+    files: list[str] = Field(min_length=1, max_length=30)
     out: str
     status: Optional[list[Optional[Literal["pass", "fail"]]]] = None      # one mark per file: a green/red outline and a PASS/FAIL badge
 
@@ -333,8 +361,7 @@ class ApprovedIn(BaseModel):
     @field_validator("version")
     @classmethod
     def _version(cls, v):
-        naming.parse_version(v)
-        return v
+        return _known_version(v)
 
 
 class RejectedIn(BaseModel):
@@ -413,31 +440,35 @@ def _prepare(req: RenderIn):
     except ValueError as e:
         raise HTTPException(422, str(e)) from None
     try:
-        endcard.fit(fmt, req.disclaimer, inputs[3], req.brand or _rulebook_brand())
+        endcard.fit(fmt, req.disclaimer, inputs[3], req.brand or _rulebook_brand(), naming.version_lang(req.version))
     except ValueError as e:
         raise HTTPException(422, str(e)) from None
     return fmt, inputs, edit, segs
 
 
 def _voice(req: RenderIn, run_dir: Path, work: Path, log: dict) -> Path:
+    return _voice_for(req.run_id, req.version, req.vo_text, req.voice, run_dir, work, log)
+
+
+def _voice_for(run_id: str, version: str, vo_text: str, mode: str, run_dir: Path, work: Path, log: dict) -> Path:
     """The voice-over WAV, cached per run by a hash of script + voice sample + transcript + model + params: the 18 versions share 6 scripts and the voice seed is fixed.
     One lock per script, so two renders asking at once make one voice job; a failed job caches nothing.
     The log gets `vo_cached` and, for a job that ran, `vo_execution_ms` (RunPod's executionTime, to cost the voice)."""
     # the key covers everything that makes the audio: the script, the voice sample and what it says, the model and its params
-    stub = req.voice == "stub"
-    key = json.dumps([req.vo_text, "stub" if stub else "runpod", None if stub else os.environ.get("VOICE_SAMPLE_KEY"),
+    stub = mode == "stub"
+    key = json.dumps([vo_text, naming.version_lang(version), "stub" if stub else "runpod", None if stub else os.environ.get("VOICE_SAMPLE_KEY"),
                       None if stub else os.environ.get("VOICE_SAMPLE_TRANSCRIPT"), voice.MODEL, voice.PARAMS,
                       None if stub else os.environ.get("VOICE_EN_ENDPOINT")], sort_keys=True)
     sha = hashlib.sha256(key.encode("utf-8")).hexdigest()[:12]
     cached = run_dir / "vo" / f"{sha}.wav"
     with _vo_guard:
-        lock = _vo_locks.setdefault((req.run_id, sha), threading.Lock())
+        lock = _vo_locks.setdefault((run_id, sha), threading.Lock())
     with lock:
         log["vo_cached"] = cached.exists()
-        log["voice"] = req.voice
+        log["voice"] = mode
         if not log["vo_cached"] and stub:
             tmp = work / "vo.wav"
-            voice.stub_speak(req.vo_text, tmp)
+            voice.stub_speak(vo_text, tmp)
             cached.parent.mkdir(parents=True, exist_ok=True)
             os.replace(tmp, cached)
         elif not log["vo_cached"]:
@@ -448,8 +479,8 @@ def _voice(req: RenderIn, run_dir: Path, work: Path, log: dict) -> Path:
             r2 = voice.r2_from_env()
             tmp = work / "vo.wav"
             info = {}
-            voice.speak(req.vo_text, tmp, sample_get=r2.presign_get(sample_key), transcript=transcript, run=req.run_id,
-                        version=req.version, r2=r2, info=info)
+            voice.speak(vo_text, tmp, sample_get=r2.presign_get(sample_key), transcript=transcript, run=run_id,
+                        version=version, r2=r2, info=info)
             if "execution_ms" in info:
                 log["vo_execution_ms"] = info["execution_ms"]
             cached.parent.mkdir(parents=True, exist_ok=True)
@@ -519,8 +550,10 @@ def _render(req: RenderIn, prepared, run_dir: Path, work: Path, out_path: Path, 
     log["broll_match"] = {}
     segs, refs, max_diff = _grade(segs, str(source), edit, log)
 
+    lang = naming.version_lang(req.version)
+    log["lang"] = lang
     png = work / "endcard.png"
-    log["endcard"] = endcard.make(fmt, req.disclaimer, png, logo=logo, brand=req.brand or _rulebook_brand())
+    log["endcard"] = endcard.make(fmt, req.disclaimer, png, logo=logo, brand=req.brand or _rulebook_brand(), lang=lang)
     picture = work / "picture.mp4"
     ffmpeg.render_picture(segs, fmt, str(png), str(picture), fps=FPS, endcard_s=endcard_s, threads=threads)
 
@@ -536,16 +569,24 @@ def _render(req: RenderIn, prepared, run_dir: Path, work: Path, out_path: Path, 
     vo = _voice(req, run_dir, work, log)
     log["vo_s"] = round(ffmpeg.duration(vo), 3)
     before_card = naming.parse_version(req.version)[1] - endcard_s
+    ratio = log["vo_s"] / before_card
+    if 1.0 < ratio <= MAX_TEMPO:               # a little over: speed the voice up rather than cut its last word
+        fast = work / "vo_tempo.wav"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(vo), "-filter:a", f"atempo={ratio * 1.005:.5f}", str(fast)],
+                       check=True, capture_output=True)
+        vo = fast
+        log["vo_tempo"] = round(ratio, 4)
+        log["vo_s"] = round(ffmpeg.duration(vo), 3)
     if log["vo_s"] > before_card:              # finish() trims the audio to the picture: the last word would be cut
         log["reasons"].append(f"voice-over {log['vo_s']:.1f} s, longer than the {before_card:.1f} s before the end card")
-    heard = whisper.words(str(vo))
-    words, wer = captions.from_script(req.vo_text, heard)      # the approved script on screen, timed by what Whisper heard
+    heard = whisper.words(str(vo), language=LANG_CODES[lang])
+    words, wer = captions.from_script(req.vo_text, heard, lang=lang)      # the approved script on screen, timed by what Whisper heard
     log["caption_wer"] = round(wer, 2)
     if words is None:
         words = heard
         log["reasons"].append("captions from transcript (script alignment failed)")
     ass = work / "captions.ass"
-    ass.write_text(captions.to_ass(words, fmt))
+    ass.write_text(captions.to_ass(words, fmt, lang=lang))
     room = work / "room.wav"
     ffmpeg.room_tone(segs, endcard_s, str(room))
     final = work / "final.mp4"
@@ -624,11 +665,13 @@ def transcribe(req: TranscribeIn):
     path, _ = resolve(req.file)
     if not ffmpeg._has_audio(path):
         raise HTTPException(422, f"{req.file} has no audio stream")
+    lang = naming.version_lang(req.version) if req.version else "EN"
     with RENDER_SLOTS:                           # the model's memory counts against the same cap as a render
-        text = whisper.text(str(path), hotwords=req.hotwords) if req.hotwords else whisper.text(str(path))
-    out = {"text": text, "banned": rulebook.hard_hits(text, _rulebook())}
+        text = (whisper.text(str(path), hotwords=req.hotwords, language=LANG_CODES[lang]) if req.hotwords
+                else whisper.text(str(path), language=LANG_CODES[lang]))
+    out = {"text": text, "banned": rulebook.hard_hits(text, _rulebook(), lang)}
     if req.script is not None:
-        wer = qa.script_diff(req.script, text, hotwords=req.hotwords)
+        wer = qa.script_diff(req.script, text, hotwords=req.hotwords, lang=lang)
         reasons = []
         if wer > qa.MAX_WER:
             reasons.append(f"voice-over differs from the script (word error rate {wer:.2f}, over {qa.MAX_WER:g})")
@@ -666,8 +709,32 @@ def get_edit():
 def lint(req: LintIn):
     rb = _rulebook()
     flags = req.voice or [False] * len(req.texts)
-    return {"hits": [sorted(rulebook.hard_hits(t, rb) + (["brackets"] if v and voice.has_brackets(t) else []))
-                     for t, v in zip(req.texts, flags)]}
+    langs = req.langs or ["EN"] * len(req.texts)
+    return {"hits": [sorted(rulebook.hard_hits(t, rb, g) + (["brackets"] if v and voice.has_brackets(t) else []))
+                     for t, v, g in zip(req.texts, flags, langs)]}
+
+
+def _budget(version, edit):
+    return naming.parse_version(version)[1] - float(edit["endcard_s"])
+
+
+@app.post("/fit")
+def fit(req: FitIn):
+    """Voice the line now (the render reuses the cached file) and say whether it fits before the end card."""
+    if voice.has_brackets(req.vo_text):
+        raise HTTPException(422, "vo_text may not contain brackets")
+    run_dir = data_root() / "runs" / req.run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    edit = timeline.load_edit(ROOT / "config" / "edit.yaml")
+    log = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        vo = _voice_for(req.run_id, req.version, req.vo_text, req.voice, run_dir, Path(tmp), log)
+        vo_s = ffmpeg.duration(vo)
+    budget = _budget(req.version, edit)
+    ratio = vo_s / budget
+    verdict = "fits" if ratio <= 1.0 else ("tempo" if ratio <= MAX_TEMPO else "long")
+    return {"version": req.version, "vo_s": round(vo_s, 3), "budget_s": round(budget, 3), "ratio": round(ratio, 4),
+            "verdict": verdict, "cached": log.get("vo_cached", False)}
 
 
 @app.post("/sheet")

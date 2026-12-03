@@ -141,3 +141,19 @@ def test_ass_japanese_groups_by_characters():
     w = [{"w": "あいうえお", "start": i, "end": i + 1} for i in range(3)]       # 15 characters
     lines = [l for l in captions.to_ass(w, "9X16", lang="JA").splitlines() if l.startswith("Dialogue:")]
     assert len(lines) == 2                                                     # 10 + 5, never over 12
+
+
+def test_from_script_japanese_timings_never_overlap():
+    heard = [{"w": "体重と", "start": 0.0, "end": 0.8}, {"w": "健康の", "start": 0.5, "end": 1.0},
+             {"w": "サポートを", "start": 0.9, "end": 1.6}]                 # each heard word starts before the last ended
+    words, _ = captions.from_script("体重と健康のサポートを", heard, lang="JA")
+    assert all(b["start"] >= a["end"] for a, b in zip(words, words[1:]))
+    ass = captions.to_ass(words, "9X16", lang="JA")
+    ev = [l.split(",")[1:3] for l in ass.splitlines() if l.startswith("Dialogue:")]
+    assert all(b[0] >= a[1] for a, b in zip(ev, ev[1:]))
+
+
+def test_from_script_japanese_tokenless_unit_joins_without_space():
+    heard = [{"w": "体重と", "start": 0.0, "end": 0.5}, {"w": "健康の", "start": 0.5, "end": 1.0}]
+    words, _ = captions.from_script("体重と健康の。。。", heard, lang="JA")
+    assert all(" " not in w["w"] for w in words)

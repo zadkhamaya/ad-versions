@@ -47,8 +47,8 @@ def env(media, tmp_path, monkeypatch):
     monkeypatch.setenv("VOICE_SAMPLE_TRANSCRIPT", "This is the sample.")
     monkeypatch.setattr(voice, "speak", fake_speak)
     monkeypatch.setattr(voice, "r2_from_env", lambda: FakeR2())
-    monkeypatch.setattr(whisper, "words", lambda wav: WORDS)
-    monkeypatch.setattr(whisper, "text", lambda p: "sleep better tonight")
+    monkeypatch.setattr(whisper, "words", lambda wav, **kw: WORDS)
+    monkeypatch.setattr(whisper, "text", lambda p, **kw: "sleep better tonight")
     from media import server
     return {"root": root, "run": run, "client": TestClient(server.app), "speak": calls, "server": server, "media": media}
 
@@ -739,7 +739,7 @@ def test_an_unexpected_failure_is_a_json_500_without_paths(env, monkeypatch):
     monkeypatch.setattr(ffmpeg, "duration", lambda p: (_ for _ in ()).throw(OSError(f"disk full writing {env['root']}/runs/r1/x.mp4")))
     r = c.post("/frames", json={"file": "runs/r1/source.mp4", "n": 2})
     assert r.status_code == 500 and r.json()["error"] == "OSError: disk full writing x.mp4"
-    monkeypatch.setattr(whisper, "text", lambda p: (_ for _ in ()).throw(RuntimeError("whisper crashed")))
+    monkeypatch.setattr(whisper, "text", lambda p, **kw: (_ for _ in ()).throw(RuntimeError("whisper crashed")))
     r = c.post("/transcribe", json={"file": "runs/r1/source.mp4"})
     assert r.status_code == 500 and r.json() == {"error": "RuntimeError: whisper crashed"}
     assert c.get("/health").status_code == 200
@@ -864,7 +864,7 @@ def test_captions_show_the_approved_script_timed_by_whisper(env, monkeypatch):
     got = _stub_pipeline(env, monkeypatch)
     script = "A plan built around your routine and your sleep"
     heard = "A plan built around your routine in your sleep".split()                      # "and" misheard as "in"
-    monkeypatch.setattr(whisper, "words", lambda wav: [{"w": w, "start": 0.2 * i, "end": 0.2 * i + 0.15} for i, w in enumerate(heard)])
+    monkeypatch.setattr(whisper, "words", lambda wav, **kw: [{"w": w, "start": 0.2 * i, "end": 0.2 * i + 0.15} for i, w in enumerate(heard)])
     j = env["client"].post("/render", json=body("H1_6S_1X1", vo_text=script)).json()
     line = next(l for l in got["ass"].splitlines() if l.startswith("Dialogue:"))
     shown = " ".join(l.split(",,")[-1] for l in got["ass"].splitlines() if l.startswith("Dialogue:"))
@@ -875,7 +875,7 @@ def test_captions_show_the_approved_script_timed_by_whisper(env, monkeypatch):
 
 def test_captions_fall_back_to_the_transcript_when_it_is_far_from_the_script(env, monkeypatch):
     got = _stub_pipeline(env, monkeypatch)
-    monkeypatch.setattr(whisper, "words", lambda wav: [{"w": "Buy", "start": 0.2, "end": 0.6}, {"w": "it", "start": 0.7, "end": 1.2},
+    monkeypatch.setattr(whisper, "words", lambda wav, **kw: [{"w": "Buy", "start": 0.2, "end": 0.6}, {"w": "it", "start": 0.7, "end": 1.2},
                                                        {"w": "now", "start": 1.3, "end": 2.0}])
     j = env["client"].post("/render", json=body("H1_6S_1X1")).json()
     assert "Buy it now" in got["ass"] and "Sleep" not in got["ass"]
@@ -922,7 +922,7 @@ def test_transcribe_with_a_script_returns_the_final_audio_verdict(env, monkeypat
     assert r == {"text": "sleep better tonight", "wer": 0.0, "banned": [], "passed": True, "reasons": []}
     r = c.post("/transcribe", json={"file": "runs/r1/source.mp4", "script": "Sleep deep tonight.", "version": "H1_6S_1X1"}).json()
     assert r["wer"] == 0.33 and r["passed"] is False and "voice-over differs from the script" in r["reasons"][0]
-    monkeypatch.setattr(whisper, "text", lambda p: "this cures insomnia, guaranteed")
+    monkeypatch.setattr(whisper, "text", lambda p, **kw: "this cures insomnia, guaranteed")
     r = c.post("/transcribe", json={"file": "runs/r1/source.mp4", "script": "this cures insomnia, guaranteed"}).json()
     assert r["wer"] == 0.0 and r["banned"] == ["cures", "guaranteed"] and r["passed"] is False
     assert r["reasons"] == ["banned word(s) in the audio: cures, guaranteed"]
@@ -1320,7 +1320,7 @@ def test_the_voice_cache_separates_modes(env, monkeypatch):
 
 def test_transcribe_passes_hotwords_to_the_model_call_and_never_the_script(env, monkeypatch):
     got = {}
-    monkeypatch.setattr(whisper, "text", lambda p, hotwords=None: got.update(hotwords=hotwords) or "sleep better tonight")
+    monkeypatch.setattr(whisper, "text", lambda p, hotwords=None, **kw: got.update(hotwords=hotwords) or "sleep better tonight")
     c = env["client"]
     r = c.post("/transcribe", json={"file": "runs/r1/source.mp4", "script": "Sleep better tonight.", "hotwords": "Calmora, Online sleep clinic"})
     assert r.status_code == 200 and got["hotwords"] == "Calmora, Online sleep clinic"
@@ -1332,7 +1332,7 @@ def test_transcribe_passes_hotwords_to_the_model_call_and_never_the_script(env, 
 
 
 def test_transcribe_counts_a_split_brand_as_one_word_only_with_hotwords(env, monkeypatch):
-    monkeypatch.setattr(whisper, "text", lambda p, hotwords=None: "Rest Field helps you sleep")
+    monkeypatch.setattr(whisper, "text", lambda p, hotwords=None, **kw: "Rest Field helps you sleep")
     c = env["client"]
     j = {"file": "runs/r1/source.mp4", "script": "Restfield helps you sleep."}
     assert c.post("/transcribe", json={**j, "hotwords": "Restfield"}).json()["wer"] == 0.0
@@ -1362,3 +1362,68 @@ def test_resolve_brand_accepts_brands_and_rejects_siblings(env):
     assert e.value.status_code == 400 and "brands/" in e.value.detail
     with pytest.raises(HTTPException):
         server.resolve("brands/weight/logo.png")   # not a brand lookup
+
+
+# ---- markets: /fit, tempo, per-language plumbing ----
+
+def test_fit_verdicts(env, monkeypatch):
+    c, server = env["client"], env["server"]
+    monkeypatch.setattr(server.ffmpeg, "duration", lambda p: 14.0)          # 15 s - 1.5 s end card = 13.5 s budget
+    r = c.post("/fit", json={"run_id": "r1", "version": "H1_15S_9X16_DE", "vo_text": "Hallo zusammen."})
+    assert r.status_code == 200, r.text
+    assert r.json()["verdict"] == "tempo" and abs(r.json()["ratio"] - 14.0 / 13.5) < 1e-3
+    monkeypatch.setattr(server.ffmpeg, "duration", lambda p: 15.0)
+    assert c.post("/fit", json={"run_id": "r1", "version": "H1_15S_9X16_DE", "vo_text": "Hallo zusammen!"}).json()["verdict"] == "long"
+    monkeypatch.setattr(server.ffmpeg, "duration", lambda p: 3.0)
+    assert c.post("/fit", json={"run_id": "r1", "version": "H1_6S_9X16", "vo_text": "Sleep better tonight."}).json()["verdict"] == "fits"
+
+
+def test_fit_voice_cache_is_per_language(env):
+    c = env["client"]
+    c.post("/fit", json={"run_id": "r1", "version": "H1_15S_9X16_DE", "vo_text": "Gut."})
+    c.post("/fit", json={"run_id": "r1", "version": "H1_15S_9X16_ES", "vo_text": "Gut."})
+    assert len(env["speak"]) == 2                                            # same text, two languages: two voice jobs
+
+
+def test_lint_per_language(env):
+    r = env["client"].post("/lint", json={"texts": ["注射の相談", "注射の相談"], "langs": ["JA", "EN"]})
+    assert r.status_code == 200 and r.json()["hits"] == [[], []]           # Restfield's rulebook has no Japanese list
+    assert env["client"].post("/lint", json={"texts": ["a"], "langs": ["FR"]}).status_code == 422
+    assert env["client"].post("/lint", json={"texts": ["a", "b"], "langs": ["JA"]}).status_code == 422
+
+
+def test_render_accepts_a_market_version(env):
+    r = env["client"].post("/render", json=body("H1_15S_1X1_DE", vo_text="Besser schlafen."))
+    assert r.status_code == 200, r.text
+    assert r.json()["log"]["lang"] == "DE"
+
+
+def test_version_outside_the_market_matrix_is_422(env):
+    c = env["client"]
+    r = c.post("/render", json=body("H1_6S_1X1_DE", vo_text="Besser schlafen."))     # German is 15 s in 9:16 and 1:1 only
+    assert r.status_code == 422 and "matrix" in r.text
+    assert c.post("/fit", json={"run_id": "r1", "version": "H1_15S_16X9_DE", "vo_text": "Gut."}).status_code == 422
+    assert c.post("/fit", json={"run_id": "r1", "version": "H1_6S_9X16_ES", "vo_text": "Gut."}).status_code == 422
+    assert c.post("/transcribe", json={"file": "runs/r1/source.mp4", "version": "H1_30S_9X16_JA"}).status_code == 422
+
+
+def test_render_tempo_speeds_up_a_slightly_long_voice(env, monkeypatch):
+    server = env["server"]
+    real = server.ffmpeg.duration
+    monkeypatch.setattr(server.ffmpeg, "duration", lambda p: 4.4 if str(p).endswith("vo_tempo.wav") else 4.8 if str(p).endswith(".wav") else real(p))   # 4.5 s before the card
+    r = env["client"].post("/render", json=body("H1_6S_1X1"))
+    assert r.status_code == 200, r.text
+    log = r.json()["log"]
+    assert abs(log["vo_tempo"] - 4.8 / 4.5) < 1e-3
+    assert not any("longer than" in x for x in log["reasons"])
+
+
+def test_sheet_takes_30(env):
+    renders = env["run"] / "renders"
+    renders.mkdir()
+    files = []
+    for i in range(30):
+        shutil.copy(env["media"] / "src.mp4", renders / f"v{i}.mp4")
+        files.append(f"runs/r1/renders/v{i}.mp4")
+    r = env["client"].post("/sheet", json={"files": files, "out": "runs/r1/sheet.jpg"})
+    assert r.status_code == 200, r.text

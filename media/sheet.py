@@ -1,6 +1,7 @@
-"""sheet.py — the contact sheet: one frame at 40 % of each version, 6 x 3, labelled with the file name.
+"""sheet.py — the contact sheet: one frame at 40 % of each version, 6 wide, up to 5 rows (30), labelled with the file name.
 A file that cannot be read gets a labelled "no frame" cell; it never stops the others (spec §6).
 Also the reframe sheet (`reframe`): a row per beat, its middle frame with the crop windows drawn on it."""
+import math
 import os
 import subprocess
 import tempfile
@@ -8,7 +9,7 @@ import tempfile
 from media.ffmpeg import duration, filter_path
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-COLS, ROWS = 6, 3
+COLS, MAX_ROWS = 6, 5
 CELL_W, CELL_H = 320, 320      # every cell the same size; 9:16, 1:1 and 16:9 frames are letterboxed into it
 AT = 0.4
 FONT_PX = 16                   # Telegram downscales the 1920 px sheet: smaller labels are unreadable there
@@ -78,8 +79,9 @@ def make(files, out_jpg, status=None):
         raise ValueError("no files for the contact sheet")
     if status is not None and len(status) != len(files):
         raise ValueError(f"{len(status)} marks for {len(files)} files")
-    if len(files) > COLS * ROWS:
-        raise ValueError(f"{len(files)} files (a sheet holds {COLS * ROWS})")
+    if len(files) > COLS * MAX_ROWS:
+        raise ValueError(f"{len(files)} files (a sheet holds {COLS * MAX_ROWS})")
+    rows = max(1, math.ceil(len(files) / COLS))
     with tempfile.TemporaryDirectory() as tmp:
         cells = []
         for n, f in enumerate(files, 1):
@@ -95,7 +97,7 @@ def make(files, out_jpg, status=None):
             cells.append(png)
         # explicit inputs: every file has a cell, so a gap cannot cut the sequence short
         inputs = [a for c in cells for a in ("-i", c)]
-        graph = "".join(f"[{i}:v]" for i in range(len(cells))) + f"concat=n={len(cells)}:v=1:a=0,tile={COLS}x{ROWS}:color=black"
+        graph = "".join(f"[{i}:v]" for i in range(len(cells))) + f"concat=n={len(cells)}:v=1:a=0,tile={COLS}x{rows}:color=black"
         subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", graph, "-frames:v", "1", "-q:v", "3",
                         str(out_jpg)], check=True)
 
