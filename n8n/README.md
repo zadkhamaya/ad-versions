@@ -17,7 +17,8 @@ Every node is named for its job; the run is the execution id (`run_id`), and eve
    Required disclaimer (pre-filled with the rulebook's), Source clip (`.mp4`/`.mov`), Source clip link (https, for a
    file over 90 MB; used instead of the upload when both are given), Shot list, Look (optional), Landing URL
    (optional, https; goes to `Link` in manifest.csv), Call to action (default `Learn More`, our guess at Meta's button text),
-   **Voice** and **B-roll** (stand-in or real, below).
+   **Voice** and **B-roll** (stand-in or real, below), **Markets** (checkboxes `en-AU`, `de-DE`, `ja-JP`, `es-ES`, optional;
+   `markets` in the run state is `en-AU` plus the ticked ones, `en-AU` always first).
 2. **Run: ids and brief** → **Run: folder** (`POST /run`, because n8n's file nodes write only into an existing folder) →
    **Rulebook: get** → **Disclaimer: must match the rulebook**: the form's disclaimer must equal the rulebook's (case,
    spacing and punctuation ignored), else the run stops at once with "the brief's disclaimer differs from the approved one
@@ -40,6 +41,15 @@ Every node is named for its job; the run is the execution id (`run_id`), and eve
    `POST /lint` again on the rewrites → **apply 2** drops a rewrite that still hits, drops a hook left without lines,
    and writes `compliance.notes` (each rewrite before → after, each drop and why). Line ids are `H1:6`, `H1:15`,
    `H1:30`; shot ids `H1:A`, `H1:B`, `H1:C`.
+5b. **Markets** (after Compliance: apply 2; skipped when only `en-AU` is ticked): **Markets: prompt** asks one LLM call
+   (strict `json_schema`) for a native rewrite of each hook's approved 15 s line per ticked language (not a translation, tone
+   and claims from the rulebook, speaking rates from `docs/measured.md`), each with a literal English `back` translation →
+   **Markets: validate** (a line with brackets is noted, empty lines dropped) → `POST /lint` with `langs` (one language per
+   text) → **Markets: judge prompt** / **judge (LLM)** (meaning from the back-translation, wording from the line) →
+   **Markets: apply** takes a failing line's rewrite, drops one with no rewrite → `POST /lint` on the rewrites →
+   **Markets: apply 2** drops a rewrite that still hits. Run state: `market_lines` `{"DE": {"H1": {"line", "back"}}}` (only
+   lines that passed) and `market_notes` (each rewrite and drop). The script prompt's brand wording comes from the
+   rulebook's `category`.
 6. **Look line** (spec 4.3 part 1): the Look field wins when filled and clean; it goes through `/lint` too, and on a hit
    it is ignored (kept in the run data as `look_brief_rejected`) and the vision path runs. Otherwise `POST /frames` at the middles of S1, S3
    and S5 → the files are read and sent to the vision model with the spec's prompt → `POST /lint` on the line → one

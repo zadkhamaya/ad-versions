@@ -14,7 +14,7 @@
    "parameters": {
     "authentication": "basicAuth",
     "formTitle": "New ad brief",
-    "formDescription": "One clip and a short brief in, up to 18 checked ad versions out for you to review.",
+    "formDescription": "One clip and a short brief in, up to 30 checked ad versions out for you to review.",
     "formFields": {
      "values": [
       {
@@ -118,6 +118,27 @@
          }
         ]
        }
+      },
+      {
+       "fieldLabel": "Markets",
+       "fieldType": "checkbox",
+       "fieldOptions": {
+        "values": [
+         {
+          "option": "en-AU"
+         },
+         {
+          "option": "de-DE"
+         },
+         {
+          "option": "ja-JP"
+         },
+         {
+          "option": "es-ES"
+         }
+        ]
+       },
+       "requiredField": false
       }
      ]
     },
@@ -145,7 +166,7 @@
    ],
    "parameters": {
     "mode": "runOnceForAllItems",
-    "jsCode": "// Brief form answers (the Shot list field was called Beats; a script that still posts Beats is read) -> the run: id, brief fields, voice and b-roll switches, link or upload.\nconst item = $input.first();\nconst f = item.json;\nconst run_id = String($execution.id);\nif (!/^[A-Za-z0-9_-]{1,64}$/.test(run_id)) throw new Error('execution id ' + run_id + ' is not a valid run id');\nconst txt = (k) => String(f[k] == null ? '' : f[k]).trim();\nconst brief = {\n  brand: txt('Brand'), product: txt('Product'), audience: txt('Audience'), offer: txt('Offer'),\n  key_messages: [txt('Key message 1'), txt('Key message 2'), txt('Key message 3')].filter(Boolean),\n  disclaimer: txt('Required disclaimer'), look: txt('Look'), beats: String(f['Shot list'] != null ? f['Shot list'] : (f['Beats'] == null ? '' : f['Beats'])),\n};\nfor (const k of ['brand', 'product', 'offer']) if (!brief[k]) throw new Error('the brief needs a ' + k);\nif (brief.key_messages.length < 3) throw new Error('the brief needs 3 key messages');\nif (!brief.beats.trim()) throw new Error('the brief needs a shot list');\nconst link = txt('Source clip link');\nif (link && !/^https:\\/\\/\\S+$/i.test(link)) throw new Error('Source clip link must be an https:// address (no spaces)');\nconst bin = item.binary || {};\nconst key = Object.keys(bin)[0];\nif (!link && !key) throw new Error('give a source clip: upload a file or paste an https link');\n// Voice and B-roll are separate switches, both defaulting to the stand-in (a missing field is the stand-in, the safe default).\n// The old single \"Dry run\" checkbox is still honoured when a script posts it: [] (unticked) meant live b-roll and the real voice.\nconst legacy = f['Dry run'];\nconst voice_mode = (Array.isArray(legacy) && legacy.length === 0) || /^real/i.test(txt('Voice')) ? 'real' : 'stand-in';\nconst broll_mode = (Array.isArray(legacy) && legacy.length === 0) || /^live/i.test(txt('B-roll')) ? 'live' : 'stand-in';\nconst dry_run = broll_mode !== 'live';        // the b-roll switch of the first half: stand-in clips, no pods\nconst landing = txt('Landing URL');\nif (landing && !/^https:\\/\\/\\S+$/i.test(landing)) throw new Error('Landing URL must be an https:// address (no spaces)');\nbrief.landing_url = landing; brief.cta = txt('Call to action') || 'Learn More';\nreturn [{ json: { run_id, brief, dry_run, voice_mode, broll_mode, link, source_origin: link ? 'link' : 'upload' }, binary: link ? {} : { data: bin[key] } }];\n"
+    "jsCode": "// Brief form answers (the Shot list field was called Beats; a script that still posts Beats is read) -> the run: id, brief fields, voice and b-roll switches, link or upload.\nconst item = $input.first();\nconst f = item.json;\nconst run_id = String($execution.id);\nif (!/^[A-Za-z0-9_-]{1,64}$/.test(run_id)) throw new Error('execution id ' + run_id + ' is not a valid run id');\nconst txt = (k) => String(f[k] == null ? '' : f[k]).trim();\nconst brief = {\n  brand: txt('Brand'), product: txt('Product'), audience: txt('Audience'), offer: txt('Offer'),\n  key_messages: [txt('Key message 1'), txt('Key message 2'), txt('Key message 3')].filter(Boolean),\n  disclaimer: txt('Required disclaimer'), look: txt('Look'), beats: String(f['Shot list'] != null ? f['Shot list'] : (f['Beats'] == null ? '' : f['Beats'])),\n};\nfor (const k of ['brand', 'product', 'offer']) if (!brief[k]) throw new Error('the brief needs a ' + k);\nif (brief.key_messages.length < 3) throw new Error('the brief needs 3 key messages');\nif (!brief.beats.trim()) throw new Error('the brief needs a shot list');\nconst link = txt('Source clip link');\nif (link && !/^https:\\/\\/\\S+$/i.test(link)) throw new Error('Source clip link must be an https:// address (no spaces)');\nconst bin = item.binary || {};\nconst key = Object.keys(bin)[0];\nif (!link && !key) throw new Error('give a source clip: upload a file or paste an https link');\n// Voice and B-roll are separate switches, both defaulting to the stand-in (a missing field is the stand-in, the safe default).\n// The old single \"Dry run\" checkbox is still honoured when a script posts it: [] (unticked) meant live b-roll and the real voice.\nconst legacy = f['Dry run'];\nconst voice_mode = (Array.isArray(legacy) && legacy.length === 0) || /^real/i.test(txt('Voice')) ? 'real' : 'stand-in';\nconst broll_mode = (Array.isArray(legacy) && legacy.length === 0) || /^live/i.test(txt('B-roll')) ? 'live' : 'stand-in';\nconst dry_run = broll_mode !== 'live';        // the b-roll switch of the first half: stand-in clips, no pods\nconst landing = txt('Landing URL');\nif (landing && !/^https:\\/\\/\\S+$/i.test(landing)) throw new Error('Landing URL must be an https:// address (no spaces)');\n// Markets: en-AU is always made; the ticked German, Japanese and Spanish markets follow (a checkbox answer is an array, or a comma list).\nconst ticked = Array.isArray(f['Markets']) ? f['Markets'] : String(f['Markets'] == null ? '' : f['Markets']).split(',');\nconst markets = ['en-AU', ...['de-DE', 'ja-JP', 'es-ES'].filter((m) => ticked.map((x) => String(x).trim()).includes(m))];\nbrief.landing_url = landing; brief.cta = txt('Call to action') || 'Learn More';\nreturn [{ json: { run_id, brief, markets, dry_run, voice_mode, broll_mode, link, source_origin: link ? 'link' : 'upload' }, binary: link ? {} : { data: bin[key] } }];\n"
    }
   },
   {
@@ -380,7 +401,7 @@
    ],
    "parameters": {
     "mode": "runOnceForAllItems",
-    "jsCode": "const MODEL = 'google/gemini-4-argon';\nconst llmText = (r) => { const c = r && r.choices && r.choices[0] && r.choices[0].message ? r.choices[0].message.content : ''; return Array.isArray(c) ? c.map((p) => (p && p.text) || '').join('') : String(c == null ? '' : c); };\nconst parseJson = (s) => JSON.parse(String(s).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```\\s*$/, ''));\nconst cost = (r) => Number((r && r.usage && r.usage.cost) || 0);\nconst strip = (o) => { const { body, ...rest } = o; return rest; };\n\n// Script prompt: the brief + the rulebook -> 2 hooks, a voice-over line per length, 3 b-roll shots per hook.\nconst S = $('Reframe: keep').first().json;\nconst rb = S.rulebook;\nconst b = S.brief;\nconst beatList = S.beats.map((x) => x.name + ' (' + x.role + ')').join(', ');\nconst system = [\n  'You write voice-over scripts and b-roll shot lists for short paid-social video ads for a fictional sleep telehealth brand.',\n  'Return only the JSON object asked for. No commentary.',\n].join(' ');\nconst user = [\n  'BRIEF',\n  'Brand: ' + b.brand,\n  'Product: ' + b.product,\n  'Audience: ' + b.audience,\n  'Offer: ' + b.offer,\n  'Key messages: ' + b.key_messages.map((m, i) => (i + 1) + '. ' + m).join(' '),\n  '',\n  'RULEBOOK',\n  'Tone: ' + rb.tone,\n  'Approved claims (describe the service only in these terms): ' + rb.claims.map((c) => '\"' + c + '\"').join('; '),\n  '',\n  'THE FOOTAGE',\n  'One source clip of ' + S.beats.length + ' beats: ' + beatList + '. Hook H1 opens on S1, hook H2 opens on S4. The lines are spoken over the picture.',\n  '',\n  'TASK',\n  'Write 2 hooks, H1 and H2, each a different angle on the brief. For each hook write one voice-over line per length:',\n  '\"6\" (a 6 second ad, 10 to 11 words), \"15\" (32 to 37 words), \"30\" (70 to 80 words): the voice speaks about 2.85 words a second and must finish half a second before the 1.5 second end card. Longer lines include the shorter idea; speak plainly, one spoken sentence at a time. No brackets or parentheses in any line.',\n  'Never write a first-person or testimonial-style line (\"I finally sleep through the night\"): the voice is the brand talking about the service. Never promise an outcome.',\n  'For each hook choose 3 b-roll shots (the cutaways in slots A, B, C) from the approved list only, copying the text exactly:',\n  rb.shots.map((s) => '- ' + s).join('\\n'),\n].join('\\n');\nconst schema = {\n  type: 'object', additionalProperties: false, required: ['hooks'],\n  properties: { hooks: { type: 'array', minItems: 2, maxItems: 2, items: {\n    type: 'object', additionalProperties: false, required: ['id', 'lines', 'broll'],\n    properties: {\n      id: { type: 'string', enum: ['H1', 'H2'] },\n      lines: { type: 'object', additionalProperties: false, required: ['6', '15', '30'], properties: { '6': { type: 'string' }, '15': { type: 'string' }, '30': { type: 'string' } } },\n      broll: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'string', enum: rb.shots } },\n    } } } },\n};\nconst body = { model: 'google/gemini-4-argon', messages: [{ role: 'system', content: system }, { role: 'user', content: user }],\n  response_format: { type: 'json_schema', json_schema: { name: 'ad_scripts', strict: true, schema } } };\nconst { body: _b, ...rest } = S;\nreturn [{ json: { ...rest, llm_usd: S.llm_usd || 0, body } }];\n"
+    "jsCode": "const MODEL = 'google/gemini-4-argon';\nconst llmText = (r) => { const c = r && r.choices && r.choices[0] && r.choices[0].message ? r.choices[0].message.content : ''; return Array.isArray(c) ? c.map((p) => (p && p.text) || '').join('') : String(c == null ? '' : c); };\nconst parseJson = (s) => JSON.parse(String(s).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```\\s*$/, ''));\nconst cost = (r) => Number((r && r.usage && r.usage.cost) || 0);\nconst strip = (o) => { const { body, ...rest } = o; return rest; };\n\n// Script prompt: the brief + the rulebook -> 2 hooks, a voice-over line per length, 3 b-roll shots per hook.\nconst S = $('Reframe: keep').first().json;\nconst rb = S.rulebook;\nconst b = S.brief;\nconst beatList = S.beats.map((x) => x.name + ' (' + x.role + ')').join(', ');\nconst system = [\n  'You write voice-over scripts and b-roll shot lists for short paid-social video ads for a fictional ' + rb.category + ' brand.',\n  'Return only the JSON object asked for. No commentary.',\n].join(' ');\nconst user = [\n  'BRIEF',\n  'Brand: ' + b.brand,\n  'Product: ' + b.product,\n  'Audience: ' + b.audience,\n  'Offer: ' + b.offer,\n  'Key messages: ' + b.key_messages.map((m, i) => (i + 1) + '. ' + m).join(' '),\n  '',\n  'RULEBOOK',\n  'Tone: ' + rb.tone,\n  'Approved claims (describe the service only in these terms): ' + rb.claims.map((c) => '\"' + c + '\"').join('; '),\n  '',\n  'THE FOOTAGE',\n  'One source clip of ' + S.beats.length + ' beats: ' + beatList + '. Hook H1 opens on S1, hook H2 opens on S4. The lines are spoken over the picture.',\n  '',\n  'TASK',\n  'Write 2 hooks, H1 and H2, each a different angle on the brief. For each hook write one voice-over line per length:',\n  '\"6\" (a 6 second ad, 10 to 11 words), \"15\" (32 to 37 words), \"30\" (70 to 80 words): the voice speaks about 2.85 words a second and must finish half a second before the 1.5 second end card. Longer lines include the shorter idea; speak plainly, one spoken sentence at a time. No brackets or parentheses in any line.',\n  'Never write a first-person or testimonial-style line (\"I finally sleep through the night\"): the voice is the brand talking about the service. Never promise an outcome.',\n  'For each hook choose 3 b-roll shots (the cutaways in slots A, B, C) from the approved list only, copying the text exactly:',\n  rb.shots.map((s) => '- ' + s).join('\\n'),\n].join('\\n');\nconst schema = {\n  type: 'object', additionalProperties: false, required: ['hooks'],\n  properties: { hooks: { type: 'array', minItems: 2, maxItems: 2, items: {\n    type: 'object', additionalProperties: false, required: ['id', 'lines', 'broll'],\n    properties: {\n      id: { type: 'string', enum: ['H1', 'H2'] },\n      lines: { type: 'object', additionalProperties: false, required: ['6', '15', '30'], properties: { '6': { type: 'string' }, '15': { type: 'string' }, '30': { type: 'string' } } },\n      broll: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'string', enum: rb.shots } },\n    } } } },\n};\nconst body = { model: 'google/gemini-4-argon', messages: [{ role: 'system', content: system }, { role: 'user', content: user }],\n  response_format: { type: 'json_schema', json_schema: { name: 'ad_scripts', strict: true, schema } } };\nconst { body: _b, ...rest } = S;\nreturn [{ json: { ...rest, llm_usd: S.llm_usd || 0, body } }];\n"
    }
   },
   {
@@ -3451,6 +3472,214 @@
     "height": 160,
     "color": 4
    }
+  },
+  {
+   "id": "00000195-0000-4000-8000-000000000000",
+   "name": "Markets: prompt",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    0,
+    860
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "const MODEL = 'google/gemini-4-argon';\nconst S = $('Compliance: apply 2').first().json;\nconst CODES = { 'de-DE': ['DE', 'German (Germany)'], 'ja-JP': ['JA', 'Japanese (Japan)'], 'es-ES': ['ES', 'Spanish (Spain)'] };\nconst wanted = (S.markets || ['en-AU']).filter((m) => CODES[m]);\nif (!wanted.length) return [{ json: { ...S, skip: true, market_lines: {}, market_notes: [] } }];\nconst rb = S.rulebook;\nconst lines = (S.hooks || []).filter((h) => h.lines && h.lines['15']).map((h) => h.id + ': ' + h.lines['15']);\nconst RATE = { DE: 'about 2.3 words a second', ES: 'about 2.7 words a second', JA: 'about 5 characters a second' };\nconst user = [\n  'You adapt approved English voice-over lines for a fictional ' + rb.category + ' brand into other markets.',\n  'Tone: ' + rb.tone + '. Describe the service only as: ' + rb.claims.map((c) => '\"' + c + '\"').join('; ') + '.',\n  'Write each line as a native copywriter in that market would say it, not a word-for-word translation. Keep the meaning and the length: the line is spoken in a 13.5 second slot.',\n  'Never name a medicine, a medicine class or its slang, never promise a result, no numbers, no before/after, no first-person testimonial, no brackets.',\n  'For every line also give \"back\": a literal English translation of what you wrote, so a reviewer who does not read the language can check it.',\n  'Speaking rates: ' + wanted.map((m) => CODES[m][1] + ' ' + RATE[CODES[m][0]]).join('; ') + '.',\n  'Lines:', ...lines,\n].join('\\n');\nconst pair = { type: 'object', additionalProperties: false, required: ['line', 'back'], properties: { line: { type: 'string' }, back: { type: 'string' } } };\nconst hookIds = (S.hooks || []).filter((h) => h.lines && h.lines['15']).map((h) => h.id);\nconst perMarket = { type: 'object', additionalProperties: false, required: hookIds, properties: Object.fromEntries(hookIds.map((h) => [h, pair])) };\nconst schema = { type: 'object', additionalProperties: false, required: ['markets'], properties: { markets: {\n  type: 'object', additionalProperties: false, required: wanted.map((m) => CODES[m][0]),\n  properties: Object.fromEntries(wanted.map((m) => [CODES[m][0], perMarket])) } } };\nconst body = { model: MODEL, messages: [{ role: 'system', content: 'Return only the JSON object asked for.' }, { role: 'user', content: user }],\n  response_format: { type: 'json_schema', json_schema: { name: 'market_lines', strict: true, schema } } };\nconst { body: _b, ...rest } = S;\nreturn [{ json: { ...rest, skip: false, body } }];\n"
+   }
+  },
+  {
+   "id": "00000196-0000-4000-8000-000000000000",
+   "name": "Markets: any?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    230,
+    860
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.skip }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "false",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "00000197-0000-4000-8000-000000000000",
+   "name": "Markets: LLM",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 3000,
+   "position": [
+    460,
+    860
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://inference-api.nousresearch.com/v1/chat/completions",
+    "options": {
+     "timeout": 180000
+    },
+    "sendBody": true,
+    "contentType": "json",
+    "specifyBody": "json",
+    "jsonBody": "={{ $json.body }}",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "openAiApi"
+   },
+   "credentials": {
+    "openAiApi": {
+     "name": "Nous"
+    }
+   }
+  },
+  {
+   "id": "00000198-0000-4000-8000-000000000000",
+   "name": "Markets: validate",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    690,
+    860
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "const llmText = (r) => { const c = r && r.choices && r.choices[0] && r.choices[0].message ? r.choices[0].message.content : ''; return Array.isArray(c) ? c.map((p) => (p && p.text) || '').join('') : String(c == null ? '' : c); };\nconst parseJson = (s) => JSON.parse(String(s).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```\\s*$/, ''));\nconst S = $('Markets: prompt').first().json;\nconst r = $input.first().json;\nlet out;\ntry { out = parseJson(llmText(r)); } catch (e) { throw new Error('markets: the model did not return JSON (' + e.message + ')'); }\nconst notes = [];\nconst lines = {}, ids = [], texts = [], langs = [];\nfor (const [lang, hooks] of Object.entries(out.markets || {})) {\n  lines[lang] = {};\n  for (const [h, p] of Object.entries(hooks)) {\n    const line = String(p.line || '').trim(), back = String(p.back || '').trim();\n    if (!line || !back) { notes.push(lang + ' ' + h + ' dropped: empty line or back-translation'); continue; }\n    if (/[()（）\\[\\]{}【】<>]/.test(line)) notes.push(lang + ' ' + h + ': brackets in the line (the voice would skip them); sent to the judge for a rewrite');\n    lines[lang][h] = { line, back };\n    ids.push(lang + ':' + h); texts.push(line); langs.push(lang);\n  }\n}\nconst { body, ...rest } = S;\nreturn [{ json: { ...rest, market_lines: lines, market_ids: ids, market_notes: notes, llm_usd: (S.llm_usd || 0) + Number((r.usage && r.usage.cost) || 0),\n  lint_body: { texts, langs, voice: texts.map(() => true) } } }];\n"
+   }
+  },
+  {
+   "id": "00000199-0000-4000-8000-000000000000",
+   "name": "Markets: lint (POST /lint)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    920,
+    860
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://media:8000/lint",
+    "options": {
+     "timeout": 300000
+    },
+    "sendBody": true,
+    "contentType": "json",
+    "specifyBody": "json",
+    "jsonBody": "={{ $json.lint_body }}"
+   }
+  },
+  {
+   "id": "00000200-0000-4000-8000-000000000000",
+   "name": "Markets: judge prompt",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1150,
+    860
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "const MODEL = 'google/gemini-4-argon';\n// Judge the market lines (second pass, as for the English lines): the lint hits per line are told to the model; meaning is read from the back-translation, wording from the line.\nconst V = $('Markets: validate').first().json;\nconst hits = $input.first().json.hits || [];\nconst rb = V.rulebook;\nconst system = 'You are the compliance reviewer for ads of a fictional ' + rb.category + ' service. Prescription medicines may not be advertised to the public, and indirect pointers to a medicine count. Return only the JSON asked for.';\nconst items = V.market_ids.map((id, i) => {\n  const [lang, h] = id.split(':');\n  const m = V.market_lines[lang][h];\n  const bad = hits[i] || [];\n  return id + ' [' + lang + ' voice-over line]' + (bad.length ? ' HARD WORD LIST HIT: ' + bad.join(', ') : '') + ': ' + m.line + '\\n   back-translation: ' + m.back;\n});\nconst brackets = V.market_ids.filter((id) => { const [lang, h] = id.split(':'); return /[()（）\\[\\]{}【】<>]/.test(V.market_lines[lang][h].line); });\nconst user = [\n  'RULES',\n  'Tone: ' + rb.tone,\n  'Allowed ways to describe the service (approved claims): ' + rb.claims.map((c) => '\"' + c + '\"').join('; '),\n  'No testimonial-style or first-person lines. No outcome, result or cure, no promise of a result, no medical-treatment pointers, no prices, offers or urgency, no numbers.',\n  'The lines are spoken over pictures that must not suggest: ' + (rb.banned_media || []).join('; ') + '.',\n  '',\n  'CHECK each item below. Judge the meaning from the back-translation and the wording from the line. ok is true only when it follows every rule. When ok is false, give \"rewrite\": a compliant replacement in the same language as the line, with the same job and about the same length, using only the approved claims and a plain, calm voice. When ok is true, rewrite is an empty string.',\n  'An item marked HARD WORD LIST HIT contains a banned word and is not ok; its rewrite must not contain that word or any form of it. No brackets in any rewrite.',\n  brackets.length ? 'These items have brackets in the line and are not ok: ' + brackets.join(', ') + '.' : '',\n  '',\n  'ITEMS',\n  items.join('\\n'),\n].join('\\n');\nconst props = {};\nfor (const id of V.market_ids) props[id] = { type: 'object', additionalProperties: false, required: ['ok', 'rewrite'], properties: { ok: { type: 'boolean' }, rewrite: { type: 'string' } } };\nconst schema = { type: 'object', additionalProperties: false, required: V.market_ids, properties: props };\nconst body = { model: MODEL, messages: [{ role: 'system', content: system }, { role: 'user', content: user }],\n  response_format: { type: 'json_schema', json_schema: { name: 'market_compliance', strict: true, schema } } };\nreturn [{ json: { ...V, body } }];\n"
+   }
+  },
+  {
+   "id": "00000201-0000-4000-8000-000000000000",
+   "name": "Markets: judge (LLM)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 3000,
+   "position": [
+    1380,
+    860
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://inference-api.nousresearch.com/v1/chat/completions",
+    "options": {
+     "timeout": 180000
+    },
+    "sendBody": true,
+    "contentType": "json",
+    "specifyBody": "json",
+    "jsonBody": "={{ $json.body }}",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "openAiApi"
+   },
+   "credentials": {
+    "openAiApi": {
+     "name": "Nous"
+    }
+   }
+  },
+  {
+   "id": "00000202-0000-4000-8000-000000000000",
+   "name": "Markets: apply",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1610,
+    860
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "const llmText = (r) => { const c = r && r.choices && r.choices[0] && r.choices[0].message ? r.choices[0].message.content : ''; return Array.isArray(c) ? c.map((p) => (p && p.text) || '').join('') : String(c == null ? '' : c); };\nconst parseJson = (s) => JSON.parse(String(s).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```\\s*$/, ''));\nconst V = $('Markets: validate').first().json;\nconst ans = $input.first().json;\nlet j;\nif (ans.judge) j = ans.judge;\nelse { try { j = parseJson(llmText(ans)); } catch (e) { throw new Error('markets judge: the model did not return JSON (' + e.message + ')'); } }\nconst lines = JSON.parse(JSON.stringify(V.market_lines));\nconst notes = [...V.market_notes];\nconst rewritten = [];\nfor (const id of V.market_ids) {\n  const [lang, h] = id.split(':');\n  const v = j[id];\n  if (!v || v.ok) continue;\n  if (!v.rewrite) { delete lines[lang][h]; notes.push(lang + ' ' + h + ' dropped: failed the judge, no rewrite'); continue; }\n  notes.push(lang + ' ' + h + ' rewritten: \"' + lines[lang][h].line + '\" -> \"' + v.rewrite + '\"');\n  lines[lang][h] = { ...lines[lang][h], line: v.rewrite };\n  rewritten.push(id);\n}\nreturn [{ json: { ...V, market_lines: lines, market_notes: notes, rewritten, llm_usd: (V.llm_usd || 0) + Number((ans.usage && ans.usage.cost) || 0),\n  lint_body: { texts: rewritten.map((id) => { const [l, h] = id.split(':'); return lines[l][h].line; }), langs: rewritten.map((id) => id.split(':')[0]), voice: rewritten.map(() => true) } } }];\n"
+   }
+  },
+  {
+   "id": "00000203-0000-4000-8000-000000000000",
+   "name": "Markets: lint 2 (POST /lint)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1840,
+    860
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "http://media:8000/lint",
+    "options": {
+     "timeout": 300000
+    },
+    "sendBody": true,
+    "contentType": "json",
+    "specifyBody": "json",
+    "jsonBody": "={{ $json.lint_body }}"
+   }
+  },
+  {
+   "id": "00000204-0000-4000-8000-000000000000",
+   "name": "Markets: apply 2",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2070,
+    860
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "const A = $('Markets: apply').first().json;\nconst hits = $input.first().json.hits || [];\nconst lines = JSON.parse(JSON.stringify(A.market_lines));\nconst notes = [...A.market_notes];\nA.rewritten.forEach((id, i) => {\n  if (!hits[i] || !hits[i].length) return;\n  const [lang, h] = id.split(':');\n  delete lines[lang][h];\n  notes.push(lang + ' ' + h + ' dropped: the rewrite still has ' + hits[i].join(', '));\n});\nconst { body, lint_body, judge, rewritten, market_ids, ...rest } = A;\nreturn [{ json: { ...rest, market_lines: lines, market_notes: notes } }];\n"
+   }
   }
  ],
  "connections": {
@@ -3718,7 +3947,7 @@
    "main": [
     [
      {
-      "node": "Look: from the brief?",
+      "node": "Markets: prompt",
       "type": "main",
       "index": 0
      }
@@ -5270,6 +5499,123 @@
     [
      {
       "node": "Run data: build run.json",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Markets: prompt": {
+   "main": [
+    [
+     {
+      "node": "Markets: any?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Markets: any?": {
+   "main": [
+    [
+     {
+      "node": "Markets: LLM",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Look: from the brief?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Markets: LLM": {
+   "main": [
+    [
+     {
+      "node": "Markets: validate",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Markets: validate": {
+   "main": [
+    [
+     {
+      "node": "Markets: lint (POST /lint)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Markets: lint (POST /lint)": {
+   "main": [
+    [
+     {
+      "node": "Markets: judge prompt",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Markets: judge prompt": {
+   "main": [
+    [
+     {
+      "node": "Markets: judge (LLM)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Markets: judge (LLM)": {
+   "main": [
+    [
+     {
+      "node": "Markets: apply",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Markets: apply": {
+   "main": [
+    [
+     {
+      "node": "Markets: lint 2 (POST /lint)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Markets: lint 2 (POST /lint)": {
+   "main": [
+    [
+     {
+      "node": "Markets: apply 2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Markets: apply 2": {
+   "main": [
+    [
+     {
+      "node": "Look: from the brief?",
       "type": "main",
       "index": 0
      }
