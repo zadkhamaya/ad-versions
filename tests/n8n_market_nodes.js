@@ -45,7 +45,18 @@ const throws = async (p) => { try { await p; return ''; } catch (e) { return e.m
   // Markets: apply (after judge): a failing line takes its rewrite, a rewrite that still hits is dropped
   const V = { judge: { 'DE:H1': { ok: true, rewrite: '' }, 'DE:H2': { ok: false, rewrite: 'Sprich mit uns.' },
     'JA:H1': { ok: true, rewrite: '' }, 'JA:H2': { ok: false, rewrite: '痩せる注射の相談。' } } };
-  r = (await run(wf, 'Markets: apply', { nodes: { 'Markets: validate': r }, input: V }))[0].json;
+  const lint1 = { 'Markets: lint (POST /lint)': { hits: [[], [], [], []] } };
+  const vr = r;
+  // fail closed: the judge says ok but the line has a lint hit, no rewrite -> dropped
+  let f = (await run(wf, 'Markets: apply', { nodes: { 'Markets: validate': vr, 'Markets: lint (POST /lint)': { hits: [[], [], ['痩せる'], []] } },
+    input: { judge: { 'DE:H1': { ok: true, rewrite: '' }, 'DE:H2': { ok: true, rewrite: '' }, 'JA:H1': { ok: true, rewrite: '' }, 'JA:H2': { ok: true, rewrite: '' } } } }))[0].json;
+  ok(!f.market_lines.JA.H1 && f.market_notes.some((n) => n.startsWith('JA H1 dropped')) && f.market_lines.DE.H1 && f.market_lines.JA.H2, 'judge ok but lint hit: line dropped, others kept');
+  // ... and with a rewrite it is rewritten and re-linted
+  f = (await run(wf, 'Markets: apply', { nodes: { 'Markets: validate': vr, 'Markets: lint (POST /lint)': { hits: [[], [], ['痩せる'], []] } },
+    input: { judge: { 'DE:H1': { ok: true }, 'DE:H2': { ok: true }, 'JA:H1': { ok: true, rewrite: '自宅から相談。' }, 'JA:H2': { ok: true } } } }))[0].json;
+  ok(f.rewritten.join() === 'JA:H1' && f.lint_body.texts.join() === '自宅から相談。', 'judge ok but lint hit, with a rewrite: rewritten and sent to lint 2');
+  ok(/JSON object/.test(await throws(run(wf, 'Markets: apply', { nodes: { 'Markets: validate': vr, ...lint1 }, input: { choices: [{ message: { content: 'null' } }] } }))), 'a judge answer of null gets the friendly error');
+  r = (await run(wf, 'Markets: apply', { nodes: { 'Markets: validate': vr, ...lint1 }, input: V }))[0].json;
   ok(r.market_lines.DE.H2.line === 'Sprich mit uns.', 'rewrite used');
   ok(r.lint_body.texts.length === 2 && r.lint_body.langs.join() === 'DE,JA', 'only the rewrites go to lint 2');
   const L2 = { hits: [[], ['痩せる注射']] };     // lint 2 on the two rewrites
@@ -53,6 +64,8 @@ const throws = async (p) => { try { await p; return ''; } catch (e) { return e.m
   ok(!r.market_lines.JA.H2 && r.market_notes.some((n) => n.startsWith('JA H2 dropped')), 'still-banned rewrite dropped');
   ok(r.market_lines.DE.H2.line === 'Sprich mit uns.' && r.market_lines.DE.H1.back, 'passing lines kept with back-translation');
   ok(!('lint_body' in r) && !('rewritten' in r), 'scratch fields removed');
+  const jp = (await run(wf, 'Compliance: judge prompt', { nodes: { 'Compliance: collect': { rulebook: S.rulebook, comp_items: [{ id: 'H1:15', kind: 'line', text: 'x' }] } }, input: { hits: [[]] } }))[0].json;
+  ok(jp.body.messages[0].content.includes('fictional weight health service') && !/sleep/i.test(jp.body.messages[0].content + jp.body.messages[1].content), 'English judge prompt uses the rulebook category, no sleep wording');
   // Brief form and run state
   const form = wf.nodes.find((n) => n.name === 'Brief form').parameters;
   const fields = form.formFields.values.map((f) => f.fieldLabel);
